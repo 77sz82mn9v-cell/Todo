@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>To-do-Liste</title>
-<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff mit Maus oder Finger verschieben; Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
+<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Spätere Tage stehen als eigene Abschnitte darunter, Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
 <meta name="theme-color" content="#dcd3ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,7 +18,7 @@
 :root{
   --bg:#dcd3ff;--ink:#1d1640;--muted:#625a86;--surface:#f3f0ff;--done:#e7e1ff;
   --accent:#5a3ad6;--on-accent:#fff;--line:rgba(29,22,64,.07);--soft:rgba(29,22,64,.1);
-  --sh1:rgba(40,30,90,.07);--sh2:rgba(40,30,90,.2);--ring:rgba(90,58,214,.35);--glass:rgba(243,240,255,.86);
+  --sh1:rgba(40,30,90,.07);--sh2:rgba(40,30,90,.2);--ring:rgba(90,58,214,.35);--glass:rgba(243,240,255,.86);--band:rgba(29,22,64,.06);
   --ease:cubic-bezier(.2,.8,.2,1);
   --round:ui-rounded,"SF Pro Rounded","Nunito","Varela Round",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --sans:system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -91,8 +91,16 @@ h1 #dt{font-weight:500}
 .body{flex:1;padding:13px 6px 13px 6px;min-height:52px;cursor:text;border-radius:12px}
 .text{display:block;overflow-wrap:anywhere;white-space:pre-wrap;text-decoration:line-through 2px transparent;transition:color .35s,text-decoration-color .35s}
 .done .text{color:var(--muted);text-decoration-color:var(--muted)}
-.tag{display:flex;align-items:center;gap:7px;margin-top:4px;font:600 13px/1.2 var(--round);color:var(--muted)}
-.tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.tag{display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px;margin-top:4px;font:600 13px/1.25 var(--round);color:var(--muted)}
+.tag .carry{display:inline-flex;align-items:center;gap:7px}
+.tag .carry::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.task.pressing{transform:scale(.97);transition:transform .45s var(--ease),var(--tc)}
+
+/* Leiste für spätere Tage */
+.dayhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:30px 0 12px;padding:13px 18px;border-radius:18px;background:var(--band);transition:var(--tc)}
+.dayhead h2{margin:0;font:700 17px/1.25 var(--round);color:var(--ink);transition:color .5s}
+.dayhead small{flex:none;font:600 14px/1.2 var(--round);color:var(--muted);transition:color .5s}
+.dayhead.enter{animation:enter .42s var(--ease)}
 .edit{display:block;width:100%;margin:0;padding:0;border:0;outline:0;background:none;color:var(--ink);font:inherit;line-height:inherit;resize:none;overflow:hidden;
   -webkit-user-select:text;user-select:text;border-radius:0}
 .del{width:44px;height:52px;color:var(--muted);opacity:.7;transition:opacity .2s,color .5s}
@@ -104,7 +112,7 @@ h1 #dt{font-weight:500}
 }
 
 /* Leerzustand */
-.empty{text-align:center;color:var(--muted);padding:44px 20px 20px;transition:color .5s}
+.empty{list-style:none;text-align:center;color:var(--muted);padding:40px 20px 16px;transition:color .5s}
 .empty svg{display:block;margin:0 auto 16px;color:var(--accent);transition:color .5s}
 .empty b{display:block;color:var(--ink);font:700 19px/1.3 var(--round);margin-bottom:4px;transition:color .5s}
 .empty p{margin:0}
@@ -120,7 +128,7 @@ h1 #dt{font-weight:500}
 @media (min-width:600px){.sheet{bottom:24px;border-radius:30px}}
 .handle{width:40px;height:5px;border-radius:3px;background:var(--soft);margin:0 auto 18px}
 .sheet h2{margin:0 0 4px;font:700 22px/1.2 var(--round)}
-.sheet .hint{margin:0 0 20px;color:var(--muted);font-size:15px}
+.sheet > .hint{margin:0 0 20px;color:var(--muted);font-size:15px}
 .swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
 .sw{position:relative;aspect-ratio:1;min-height:44px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);transition:transform .18s var(--ease)}
 .sw:active{transform:scale(.9)}
@@ -132,6 +140,47 @@ h1 #dt{font-weight:500}
 #colorName{margin:18px 0 18px;font:600 15px/1.3 var(--round);color:var(--muted)}
 .ok{width:100%;height:52px;border:0;border-radius:16px;background:var(--accent);color:var(--on-accent);font:700 17px/1 var(--round);cursor:pointer;transition:background-color .5s,color .5s,transform .18s var(--ease)}
 .ok:active{transform:scale(.98)}
+
+/* Planen: Fällig und Wiederholen – Leiste von unten */
+.sheet{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;z-index:22}
+.plan{padding-top:10px}
+.phead{display:grid;grid-template-columns:76px minmax(0,1fr) 76px;align-items:center;gap:8px;margin:0 calc(-22px - env(safe-area-inset-right)) 0 calc(-22px - env(safe-area-inset-left));
+  padding:0 22px 14px;border-bottom:1px solid var(--line);transition:border-color .5s}
+.seg{justify-self:center;display:flex;gap:2px;padding:3px;border-radius:13px;background:var(--band)}
+.seg button{min-height:38px;padding:0 14px;border:0;border-radius:10px;background:none;color:var(--muted);font:700 15px/1 var(--round);cursor:pointer;
+  transition:background-color .2s,color .2s,box-shadow .2s}
+.seg button[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px var(--sh1),0 4px 12px -6px var(--sh2)}
+.phead .fin{justify-self:end;min-height:44px;padding:0 2px;border:0;background:none;color:var(--accent);font:700 17px/1 var(--round);cursor:pointer;transition:color .5s}
+.rows{padding:10px 0 2px}
+.row{position:relative;display:flex;align-items:center;gap:16px;width:100%;min-height:56px;margin:2px 0;padding:0 12px;border:0;border-radius:16px;
+  background:none;color:var(--ink);font:400 17px/1.3 var(--sans);text-align:left;cursor:pointer;transition:background-color .2s,color .5s}
+.row .ico{flex:none;display:grid;place-items:center;width:26px;color:var(--muted);transition:color .2s}
+.row .lbl{flex:1}
+.row .hint{display:flex;align-items:center;color:var(--muted);font:600 15px/1 var(--round)}
+.row .tick{display:none;color:var(--accent)}
+.row[aria-checked=true]{background:var(--band)}
+.row[aria-checked=true] .ico,.row[aria-checked=true] .tick{color:var(--accent)}
+.row[aria-checked=true] .lbl{font-weight:600}
+.row[aria-checked=true] .tick{display:grid}
+.row:active{background:var(--band)}
+.row input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;font-size:16px}
+label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
+.wdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:6px 4px 8px}
+.wd{height:44px;padding:0;border:0;border-radius:14px;background:var(--band);color:var(--ink);font:600 15px/1 var(--round);cursor:pointer;transition:background-color .2s,color .2s,transform .15s}
+.wd[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.wd:active{transform:scale(.93)}
+.task.planning{z-index:21;pointer-events:none}
+.back{display:inline-flex;align-items:center;gap:2px;min-height:44px;margin:0 0 4px;padding:0 12px 0 2px;border:0;border-radius:12px;background:none;color:var(--accent);font:700 16px/1 var(--round);cursor:pointer}
+.every{display:flex;align-items:center;gap:10px;padding:4px 2px}
+.every button{flex:none;width:50px;height:50px;border:0;border-radius:16px;background:var(--band);color:var(--ink);font:500 26px/1 var(--round);cursor:pointer;transition:transform .15s,opacity .2s}
+.every button:active{transform:scale(.92)}
+.every button:disabled{opacity:.35;cursor:default;transform:none}
+.every output{flex:1;text-align:center;font:700 20px/1.2 var(--round)}
+.units{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-top:12px;padding:3px;border-radius:13px;background:var(--band)}
+.units button{min-height:40px;padding:0;border:0;border-radius:10px;background:none;color:var(--muted);font:700 15px/1 var(--round);cursor:pointer;transition:background-color .2s,color .2s,box-shadow .2s}
+.units button[aria-checked=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px var(--sh1),0 4px 12px -6px var(--sh2)}
+.note{margin:14px 4px 4px;color:var(--muted);font:600 15px/1.35 var(--round)}
+@media (hover:hover){.row:hover{background:var(--band)}}
 
 /* Hinweis unten */
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:30;display:flex;align-items:center;gap:6px;
@@ -159,13 +208,13 @@ h1 #dt{font-weight:500}
     </div>
   </header>
 
-  <ul class="list" id="list" aria-label="Aufgaben"></ul>
-
-  <div class="empty" id="empty" hidden>
-    <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="27"/><path d="M21 33l7.5 7.5L44 25"/></svg>
-    <b>Noch nichts geplant</b>
-    <p>Schreib unten deine erste Aufgabe hinein.</p>
-  </div>
+  <ul class="list" id="list" aria-label="Aufgaben">
+    <li class="empty" id="empty">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="27"/><path d="M21 33l7.5 7.5L44 25"/></svg>
+      <b id="emptyTitle">Noch nichts geplant</b>
+      <p id="emptyText">Schreib unten deine erste Aufgabe hinein.</p>
+    </li>
+  </ul>
 </main>
 
 <div class="dock" id="dock">
@@ -187,6 +236,20 @@ h1 #dt{font-weight:500}
   <button class="ok" id="sheetDone" type="button">Fertig</button>
 </section>
 
+<section class="sheet plan" id="plan" role="dialog" aria-modal="true" aria-label="Planen" inert>
+  <div class="handle"></div>
+  <div class="phead">
+    <span></span>
+    <div class="seg" role="tablist" aria-label="Planen">
+      <button type="button" role="tab" id="tabDue" aria-selected="true" aria-controls="dueRows">Fällig</button>
+      <button type="button" role="tab" id="tabRep" aria-selected="false" aria-controls="repRows">Wiederholen</button>
+    </div>
+    <button type="button" class="fin" id="planDone">Fertig</button>
+  </div>
+  <div class="rows" id="dueRows" role="tabpanel" aria-labelledby="tabDue"></div>
+  <div class="rows" id="repRows" role="tabpanel" aria-labelledby="tabRep" hidden></div>
+</section>
+
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastBtn" type="button" hidden></button></div>
 
 <script>
@@ -198,13 +261,40 @@ h1 #dt{font-weight:500}
     ['Tinte', '#1e2638'], ['Pflaume', '#3b2342'], ['Nacht', '#141416']
   ];
   const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  const WS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   const MO = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  const MS = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
+  const WEEK = [1, 2, 3, 4, 5, 6, 0];
+  const MAXN = { d: 99, w: 52, m: 24, y: 10 };
+
+  /* ---------- Symbole ---------- */
   const GRIP = '<svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.7"/><circle cx="10" cy="4" r="1.7"/><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="4" cy="16" r="1.7"/><circle cx="10" cy="16" r="1.7"/></svg>';
   const CHECK = '<span class="box"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></span>';
   const CROSS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+  const ico = (d, w = 22, sw = 1.8) => '<svg width="' + w + '" height="' + w + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  const txt = (t, y, size = 7.5) => '<text x="12" y="' + y + '" text-anchor="middle" font-size="' + size + '" font-weight="700" font-family="system-ui,-apple-system,sans-serif" fill="currentColor" stroke="none">' + t + '</text>';
+  const CAL = '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>';
+  const REP = '<path d="M17 3.5l3 3-3 3"/><path d="M4 11.5v-1a4 4 0 0 1 4-4h12"/><path d="M7 20.5l-3-3 3-3"/><path d="M20 12.5v1a4 4 0 0 1-4 4H4"/>';
+  const IC = {
+    today: ico(CAL + '<rect x="7.5" y="12.5" width="3.6" height="3.6" rx=".8" fill="currentColor" stroke="none"/>'),
+    tomorrow: ico(CAL + '<path d="M8.5 15h6.5M12.8 12.7l2.3 2.3-2.3 2.3"/>'),
+    week: ico(CAL + '<path d="M8.2 12.7l2.3 2.3-2.3 2.3M12.4 12.7l2.3 2.3-2.3 2.3"/>'),
+    pick: ico(CAL),
+    none: ico('<circle cx="12" cy="12" r="8.5"/><path d="M6 18L18 6"/>'),
+    d: ico(REP),
+    w: ico(CAL + txt('7', 18.2)),
+    wd: ico(CAL + '<path d="M7.5 13.5h9M7.5 16.8h6"/>'),
+    m: ico(CAL + txt('31', 18.2)),
+    y: ico(CAL + txt('365', 17.9, 6)),
+    c: ico('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>')
+  };
+  const TICK = ico('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 20, 2.6);
+  const CHEV = ico('<path d="M9 5.5l6.5 6.5L9 18.5"/>', 18, 2);
+  const BACK = ico('<path d="M15 5.5L8.5 12l6.5 6.5"/>', 20, 2.2);
 
   const $ = id => document.getElementById(id);
-  const list = $('list'), form = $('addForm'), input = $('newTask'), sheet = $('sheet'), scrim = $('scrim'), swatches = $('swatches');
+  const list = $('list'), form = $('addForm'), input = $('newTask'), scrim = $('scrim'), swatches = $('swatches');
+  const colorSheet = $('sheet'), plan = $('plan'), emptyEl = $('empty'), emptyTitle = $('emptyTitle'), emptyText = $('emptyText');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const dur = ms => (reduced.matches ? 0 : ms);
 
@@ -214,6 +304,63 @@ h1 #dt{font-weight:500}
   const fromKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
   const daysBetween = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 864e5);
   const isKey = k => typeof k === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(k);
+  const addDays = (k, n) => { const d = fromKey(k); d.setDate(d.getDate() + n); return dayKey(d); };
+  const maxKey = (a, b) => (a > b ? a : b);
+  const yearSuffix = d => (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '');
+  const longDate = k => { const d = fromKey(k); return WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + yearSuffix(d); };
+  const shortDate = k => { const d = fromKey(k); return WS[d.getDay()] + ', ' + d.getDate() + '. ' + MS[d.getMonth()] + yearSuffix(d); };
+  const relDay = k => { const n = daysBetween(dayKey(), k); return n === 1 ? 'morgen' : n === 2 ? 'übermorgen' : 'in ' + n + ' Tagen'; };
+  const whenText = k => { const n = daysBetween(dayKey(), k); return n <= 0 ? 'heute' : n === 1 ? 'morgen' : longDate(k); };
+
+  /* ---------- Wiederholung ---------- */
+  // { u: 'd' | 'w' | 'm' | 'y', n: Abstand, a: Startdatum, d: Wochentage (nur bei 'w') }
+  function validRepeat(r) {
+    if (!r || typeof r.u !== 'string' || !(r.u in MAXN) || !isKey(r.a)) return null;
+    const o = { u: r.u, n: Math.min(Math.max(parseInt(r.n, 10) || 1, 1), MAXN[r.u]), a: r.a };
+    if (r.u === 'w') {
+      const d = Array.isArray(r.d) ? [...new Set(r.d.filter(x => Number.isInteger(x) && x >= 0 && x <= 6))].sort() : [];
+      if (!d.length) return null;
+      o.d = d;
+    }
+    return o;
+  }
+  const dim = (y, m) => new Date(y, m + 1, 0).getDate();
+  const monday = k => addDays(k, -((fromKey(k).getDay() + 6) % 7));
+  function matches(r, k) {
+    if (k < r.a) return false;
+    const A = fromKey(r.a), K = fromKey(k);
+    if (r.u === 'd') return daysBetween(r.a, k) % r.n === 0;
+    if (r.u === 'w') return r.d.includes(K.getDay()) && (daysBetween(monday(r.a), monday(k)) / 7) % r.n === 0;
+    const sameDay = K.getDate() === Math.min(A.getDate(), dim(K.getFullYear(), K.getMonth()));
+    if (r.u === 'm') return sameDay && ((K.getFullYear() - A.getFullYear()) * 12 + K.getMonth() - A.getMonth()) % r.n === 0;
+    return sameDay && K.getMonth() === A.getMonth() && (K.getFullYear() - A.getFullYear()) % r.n === 0;
+  }
+  function nextOcc(r, from) {
+    let k = maxKey(from, r.a);
+    for (let i = 0; i < 4000; i++) { if (matches(r, k)) return k; k = addDays(k, 1); }
+    return from;
+  }
+  const isWorkdays = d => d.length === 5 && [1, 2, 3, 4, 5].every(x => d.includes(x));
+  function presetOf(r) {
+    if (!r) return 'none';
+    if (r.n === 1) {
+      if (r.u === 'd' || r.u === 'm' || r.u === 'y') return r.u;
+      if (r.d.length === 1) return 'w';
+      if (isWorkdays(r.d)) return 'wd';
+    }
+    return 'c';
+  }
+  function repeatLabel(r) {
+    const n = r.n;
+    if (r.u === 'd') return n === 1 ? 'täglich' : 'alle ' + n + ' Tage';
+    if (r.u === 'm') return n === 1 ? 'monatlich' : 'alle ' + n + ' Monate';
+    if (r.u === 'y') return n === 1 ? 'jährlich' : 'alle ' + n + ' Jahre';
+    const d = r.d;
+    const days = d.length === 7 ? 'jeden Tag' : isWorkdays(d) ? 'werktags' : d.length === 1 ? (n === 1 ? 'jeden ' : '') + WD[d[0]] : WEEK.filter(x => d.includes(x)).map(x => WS[x]).join(', ');
+    return n === 1 ? (d.length === 7 ? 'täglich' : days) : 'alle ' + n + ' Wochen · ' + days;
+  }
+  const phrase = r => (r.n === 1 ? { d: 'jeden Tag', w: 'jede Woche', m: 'jeden Monat', y: 'jedes Jahr' }[r.u]
+    : 'alle ' + r.n + ' ' + { d: 'Tage', w: 'Wochen', m: 'Monate', y: 'Jahre' }[r.u]);
 
   /* ---------- Speicher ---------- */
   const state = load();
@@ -223,12 +370,18 @@ h1 #dt{font-weight:500}
     const dark = matchMedia('(prefers-color-scheme: dark)').matches;
     const tasks = Array.isArray(s && s.tasks) ? s.tasks
       .filter(t => t && typeof t.id === 'string' && typeof t.text === 'string')
-      .map(t => ({ id: t.id, text: t.text, done: !!t.done, created: isKey(t.created) ? t.created : dayKey() })) : [];
-    tasks.sort((a, b) => a.done - b.done);
+      .map(t => {
+        const o = { id: t.id, text: t.text, done: !!t.done, created: isKey(t.created) ? t.created : dayKey() };
+        if (isKey(t.date)) o.date = t.date;
+        const r = validRepeat(t.repeat);
+        if (r) o.repeat = r;
+        return o;
+      }) : [];
     return {
       tasks,
       color: s && /^#[0-9a-f]{6}$/i.test(s.color || '') ? s.color.toLowerCase() : (dark ? '#1e2638' : '#dcd3ff'),
-      day: s && isKey(s.day) ? s.day : dayKey()
+      day: s && isKey(s.day) ? s.day : dayKey(),
+      tip: !!(s && s.tip)
     };
   }
   let warned = false;
@@ -239,7 +392,9 @@ h1 #dt{font-weight:500}
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const find = id => state.tasks.find(t => t.id === id);
   const indexOf = id => state.tasks.findIndex(t => t.id === id);
-  const firstDone = () => { const i = state.tasks.findIndex(t => t.done); return i < 0 ? state.tasks.length : i; };
+  // Für welchen Tag eine Aufgabe gilt: gesetztes Datum, sonst der Tag, an dem sie angelegt wurde
+  const eff = t => t.date || t.created;
+  const sectionOf = (t, today) => (eff(t) > today ? eff(t) : today);
 
   /* ---------- Farben ---------- */
   const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
@@ -289,7 +444,7 @@ h1 #dt{font-weight:500}
       dark,
       bg: hex, ink: rgb2hex(ink), muted: rgb2hex(muted), surface: rgb2hex(surface), done: rgb2hex(mix(bg, surface, .5)),
       accent: rgb2hex(accent), 'on-accent': rgb2hex(onAccent),
-      line: rgba(ink, dark ? .1 : .07), soft: rgba(ink, dark ? .18 : .12),
+      line: rgba(ink, dark ? .1 : .07), soft: rgba(ink, dark ? .18 : .12), band: rgba(ink, dark ? .09 : .06),
       sh1: dark ? 'rgba(0,0,0,.3)' : rgba(shade, .07), sh2: dark ? 'rgba(0,0,0,.6)' : rgba(shade, .22),
       ring: rgba(accent, .38), glass: rgba(surface, dark ? .8 : .84)
     };
@@ -297,14 +452,14 @@ h1 #dt{font-weight:500}
 
   function applyColor() {
     const p = palette(state.color), st = document.documentElement.style;
-    ['bg', 'ink', 'muted', 'surface', 'done', 'accent', 'on-accent', 'line', 'soft', 'sh1', 'sh2', 'ring', 'glass'].forEach(k => st.setProperty('--' + k, p[k]));
+    ['bg', 'ink', 'muted', 'surface', 'done', 'accent', 'on-accent', 'line', 'soft', 'band', 'sh1', 'sh2', 'ring', 'glass'].forEach(k => st.setProperty('--' + k, p[k]));
     st.colorScheme = p.dark ? 'dark' : 'light';
     document.querySelector('meta[name="theme-color"]').setAttribute('content', state.color);
     markSwatch();
   }
 
   /* ---------- Darstellung ---------- */
-  const els = new Map();
+  const els = new Map(), heads = new Map();
 
   function makeEl(t) {
     const li = document.createElement('li');
@@ -313,7 +468,7 @@ h1 #dt{font-weight:500}
     li.innerHTML =
       '<button class="grip" type="button" aria-label="Verschieben (Pfeiltasten)">' + GRIP + '</button>' +
       '<button class="check" type="button" role="checkbox">' + CHECK + '</button>' +
-      '<div class="body" role="button" tabindex="0"><span class="text"></span><span class="tag" hidden></span></div>' +
+      '<div class="body" role="button" tabindex="0" aria-description="Antippen zum Bearbeiten, gedrückt halten zum Planen"><span class="text"></span><span class="tag" hidden></span></div>' +
       '<button class="del" type="button" aria-label="Löschen">' + CROSS + '</button>';
     li.addEventListener('animationend', e => {
       if (e.target === li) li.classList.remove('enter');
@@ -322,55 +477,114 @@ h1 #dt{font-weight:500}
     return li;
   }
 
-  function updateEl(li, t, today) {
+  function updateEl(li, t, today = dayKey()) {
     li.classList.toggle('done', t.done);
     const chk = li.querySelector('.check');
     chk.setAttribute('aria-checked', String(t.done));
     chk.setAttribute('aria-label', t.done ? 'Erledigt – Haken entfernen' : 'Abhaken');
     const tx = li.querySelector('.text');
     if (tx.textContent !== t.text) tx.textContent = t.text;
-    const d = daysBetween(t.created, today || dayKey());
-    const label = !t.done && d >= 1 ? (d === 1 ? 'von gestern' : 'seit ' + d + ' Tagen') : '';
-    const tag = li.querySelector('.tag');
-    tag.hidden = !label;
-    if (tag.textContent !== label) tag.textContent = label;
+    // Zusatzzeile: Wiederholung und „von gestern“
+    const rep = t.repeat ? '↻ ' + repeatLabel(t.repeat) : '';
+    const d = daysBetween(eff(t), today);
+    const carry = !t.done && d >= 1 ? (d === 1 ? 'von gestern' : 'seit ' + d + ' Tagen') : '';
+    const tag = li.querySelector('.tag'), sig = rep + '|' + carry;
+    if (tag.dataset.sig !== sig) {
+      tag.dataset.sig = sig;
+      tag.replaceChildren();
+      for (const [cls, val] of [['rep', rep], ['carry', carry]]) {
+        if (!val) continue;
+        const sp = document.createElement('span');
+        sp.className = cls;
+        sp.textContent = val;
+        tag.append(sp);
+      }
+    }
+    tag.hidden = !rep && !carry;
+  }
+
+  function makeHead() {
+    const li = document.createElement('li');
+    li.className = 'dayhead';
+    li.innerHTML = '<h2></h2><small></small>';
+    li.addEventListener('animationend', () => li.classList.remove('enter'));
+    return li;
+  }
+
+  // Abschnitte: heute (mit Übertrag), danach jeder spätere Tag; darin erst Offenes, dann Erledigtes
+  function sections(today) {
+    const groups = new Map([[today, []]]);
+    for (const t of state.tasks) {
+      const k = sectionOf(t, today);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(t);
+    }
+    return [...groups.keys()].sort().map(k => {
+      const g = groups.get(k);
+      return { key: k, tasks: g.filter(t => !t.done).concat(g.filter(t => t.done)) };
+    });
   }
 
   function render(animateNew = true) {
-    const today = dayKey();
+    const today = dayKey(), view = sections(today);
     const ids = new Set(state.tasks.map(t => t.id));
     for (const [id, el] of els) if (!ids.has(id)) { el.remove(); els.delete(id); }
-    let prev = null, firstDoneSeen = false;
-    for (const t of state.tasks) {
-      let el = els.get(t.id);
-      if (!el) { el = makeEl(t); els.set(t.id, el); if (animateNew && !reduced.matches) el.classList.add('enter'); }
-      updateEl(el, t, today);
-      el.classList.toggle('first', t.done && !firstDoneSeen && state.tasks[0] !== t);
-      if (t.done) firstDoneSeen = true;
+    const used = new Set(view.filter(s => s.key !== today).map(s => s.key));
+    for (const [k, el] of heads) if (!used.has(k)) { el.remove(); heads.delete(k); }
+    const anim = animateNew && !reduced.matches;
+    let prev = null;
+    const place = el => {
       const want = prev ? prev.nextSibling : list.firstChild;
       if (want !== el) list.insertBefore(el, want);
       prev = el;
+    };
+    for (const sec of view) {
+      if (sec.key !== today) {
+        let h = heads.get(sec.key);
+        if (!h) { h = makeHead(); heads.set(sec.key, h); if (anim) h.classList.add('enter'); }
+        const title = longDate(sec.key), rel = relDay(sec.key);
+        if (h.firstChild.textContent !== title) h.firstChild.textContent = title;
+        if (h.lastChild.textContent !== rel) h.lastChild.textContent = rel;
+        place(h);
+      }
+      let openSeen = false, firstDone = true;
+      for (const t of sec.tasks) {
+        let el = els.get(t.id);
+        if (!el) { el = makeEl(t); els.set(t.id, el); if (anim) el.classList.add('enter'); }
+        updateEl(el, t, today);
+        el.dataset.group = sec.key + (t.done ? '|1' : '|0');
+        el.classList.toggle('first', t.done && firstDone && openSeen);
+        if (t.done) firstDone = false; else openSeen = true;
+        place(el);
+      }
+      if (sec.key === today) {
+        if (!sec.tasks.length) {
+          emptyTitle.textContent = state.tasks.length ? 'Heute ist alles frei' : 'Noch nichts geplant';
+          emptyText.textContent = state.tasks.length ? 'Neue Aufgaben schreibst du unten hinein.' : 'Schreib unten deine erste Aufgabe hinein.';
+          place(emptyEl);
+        } else if (emptyEl.parentNode) emptyEl.remove();
+      }
     }
     updateMeta();
   }
 
   function updateMeta() {
-    const all = state.tasks.length, open = state.tasks.filter(t => !t.done).length, done = all - open;
+    const today = dayKey(), tt = state.tasks.filter(t => sectionOf(t, today) === today);
+    const all = tt.length, open = tt.filter(t => !t.done).length, done = all - open;
     $('meta').textContent = !all ? 'Noch keine Aufgaben für heute'
       : !open ? 'Alles erledigt – stark!'
       : done ? open + ' offen · ' + done + ' erledigt'
       : open + (open === 1 ? ' Aufgabe offen' : ' Aufgaben offen');
-    $('empty').hidden = all > 0;
   }
 
   // Sanftes Verschieben: alte Position merken, ändern, Differenz animieren (FLIP)
   function flip(change) {
-    const before = new Map();
-    els.forEach((el, id) => before.set(id, el.getBoundingClientRect().top));
+    const all = () => [...els.values(), ...heads.values()];
+    const before = new Map(all().map(el => [el, el.getBoundingClientRect().top]));
     change();
     if (reduced.matches || !Element.prototype.animate) return;
-    els.forEach((el, id) => {
-      const b = before.get(id);
+    all().forEach(el => {
+      const b = before.get(el);
       if (b == null) return;
       const dy = b - el.getBoundingClientRect().top;
       if (Math.abs(dy) > .5) el.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
@@ -389,10 +603,15 @@ h1 #dt{font-weight:500}
     const text = input.value.replace(/\s+/g, ' ').trim();
     if (!text) { input.focus(); return; }
     const t = { id: uid(), text, done: false, created: dayKey() };
-    flip(() => { state.tasks.splice(firstDone(), 0, t); save(); render(); });
+    flip(() => { state.tasks.push(t); save(); render(); });
     els.get(t.id).scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'auto' : 'smooth' });
     input.value = '';
     input.focus();
+    if (!state.tip) {
+      state.tip = true;
+      save();
+      setTimeout(() => toast('Tipp: Aufgabe gedrückt halten für Datum und Wiederholung'), 700);
+    }
   });
   // Tastatur auf dem iPhone offen lassen, wenn man auf + tippt
   $('plus').addEventListener('mousedown', e => { if (document.activeElement === input) e.preventDefault(); });
@@ -410,10 +629,9 @@ h1 #dt{font-weight:500}
   function toggle(id) {
     const i = indexOf(id);
     if (i < 0) return;
-    const t = state.tasks[i];
+    const [t] = state.tasks.splice(i, 1);
     t.done = !t.done;
-    state.tasks.splice(i, 1);
-    if (t.done) state.tasks.push(t); else state.tasks.splice(firstDone(), 0, t);
+    state.tasks.push(t);
     save();
     const li = els.get(id);
     updateEl(li, t);
@@ -444,9 +662,7 @@ h1 #dt{font-weight:500}
     if (!lastDeleted) return;
     const { t, i } = lastDeleted;
     lastDeleted = null;
-    const fd = firstDone();
-    const j = t.done ? Math.max(fd, Math.min(i, state.tasks.length)) : Math.min(i, fd);
-    flip(() => { state.tasks.splice(j, 0, t); save(); render(); });
+    flip(() => { state.tasks.splice(Math.min(i, state.tasks.length), 0, t); save(); render(); });
   }
 
   let editingId = null;
@@ -471,7 +687,7 @@ h1 #dt{font-weight:500}
     ta.focus();
     ta.setSelectionRange(ta.value.length, ta.value.length);
     let ended = false;
-    const end = commit => {
+    const end = commitEdit => {
       if (ended) return;
       ended = true;
       editingId = null;
@@ -479,8 +695,8 @@ h1 #dt{font-weight:500}
       li.classList.remove('editing');
       ta.remove();
       text.hidden = false;
-      if (commit && !v) return remove(id);
-      if (commit && v !== t.text) { t.text = v; save(); }
+      if (commitEdit && !v) return remove(id);
+      if (commitEdit && v !== t.text) { t.text = v; save(); }
       updateEl(li, t);
     };
     ta.addEventListener('input', fit);
@@ -491,14 +707,20 @@ h1 #dt{font-weight:500}
     ta.addEventListener('blur', () => end(true));
   }
 
+  const groupOf = li => [...list.children].filter(x => x.classList.contains('task') && x.dataset.group === li.dataset.group && !x.classList.contains('leaving'));
   function moveBy(id, step) {
-    const i = indexOf(id), j = i + step, t = state.tasks[i], o = state.tasks[j];
-    if (!t || !o || o.done !== t.done) return;
-    flip(() => { state.tasks[i] = o; state.tasks[j] = t; save(); render(); });
-    els.get(id).querySelector('.grip').focus({ preventScroll: false });
+    const li = els.get(id);
+    if (!li) return;
+    const g = groupOf(li), other = g[g.indexOf(li) + step];
+    if (!other) return;
+    const i = indexOf(id), j = indexOf(other.dataset.id);
+    flip(() => { [state.tasks[i], state.tasks[j]] = [state.tasks[j], state.tasks[i]]; save(); render(); });
+    li.querySelector('.grip').focus();
   }
 
+  let swallowClick = false;
   list.addEventListener('click', e => {
+    if (swallowClick) { swallowClick = false; return; }
     const li = e.target.closest('.task');
     if (!li || li.classList.contains('leaving')) return;
     const id = li.dataset.id;
@@ -509,8 +731,46 @@ h1 #dt{font-weight:500}
   list.addEventListener('keydown', e => {
     const li = e.target.closest('.task');
     if (!li) return;
-    if (e.target.classList.contains('body') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startEdit(li.dataset.id); }
+    const onBody = e.target.classList.contains('body');
+    if (onBody && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startEdit(li.dataset.id); }
+    if (onBody && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); openPlan(li.dataset.id); }
     if (e.target.classList.contains('grip') && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); moveBy(li.dataset.id, e.key === 'ArrowUp' ? -1 : 1); }
+  });
+
+  /* ---------- Gedrückt halten → Planen ---------- */
+  let press = null;
+  list.addEventListener('pointerdown', e => {
+    if (drag || settling || editingId || press) return;
+    if (e.target.closest('.grip, .check, .del, .edit')) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const li = e.target.closest('.task');
+    if (!li || li.classList.contains('leaving')) return;
+    press = { li, id: li.dataset.id, x: e.clientX, y: e.clientY, pid: e.pointerId };
+    li.classList.add('pressing');
+    press.timer = setTimeout(() => {
+      if (!press) return;
+      press.fired = true;
+      li.classList.remove('pressing');
+      openPlan(press.id);
+    }, 480);
+  });
+  function endPress(e) {
+    if (!press || (e && e.pointerId !== undefined && e.pointerId !== press.pid)) return;
+    clearTimeout(press.timer);
+    press.li.classList.remove('pressing');
+    if (press.fired) { swallowClick = true; setTimeout(() => { swallowClick = false; }, 450); }
+    press = null;
+  }
+  list.addEventListener('pointermove', e => {
+    if (press && !press.fired && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) endPress(e);
+  });
+  document.addEventListener('pointerup', endPress);
+  document.addEventListener('pointercancel', endPress);
+  list.addEventListener('contextmenu', e => {
+    const li = e.target.closest('.task');
+    if (!li || e.target.closest('.edit')) return;
+    e.preventDefault();
+    openPlan(li.dataset.id);
   });
 
   /* ---------- Drag & Drop (Pointer Events: Maus, Finger, Stift) ---------- */
@@ -523,11 +783,10 @@ h1 #dt{font-weight:500}
     if (li.classList.contains('leaving')) return;
     e.preventDefault();
     if (sortTimer) { clearTimeout(sortTimer); sortTimer = null; render(); }
-    const isDone = li.classList.contains('done');
-    const items = [...list.children].filter(x => x.classList.contains('done') === isDone && !x.classList.contains('leaving'));
+    const items = groupOf(li);
     const sy = scrollY;
     drag = {
-      li, grip, items, isDone,
+      li, grip, items,
       rects: items.map(x => { const r = x.getBoundingClientRect(); return { top: r.top + sy, h: r.height }; }),
       from: items.indexOf(li), to: items.indexOf(li),
       gap: parseFloat(getComputedStyle(li).marginBottom) || 0,
@@ -596,13 +855,13 @@ h1 #dt{font-weight:500}
     setTimeout(() => {
       d.items.forEach(x => { x.style.transition = 'none'; x.style.transform = ''; });
       if (d.to !== d.from) {
+        // neue Reihenfolge auf die Plätze dieser Gruppe in der Gesamtliste verteilen
         const ids = d.items.map(x => x.dataset.id);
         ids.splice(d.to, 0, ids.splice(d.from, 1)[0]);
-        const group = ids.map(find).filter(Boolean);
-        const rest = state.tasks.filter(t => t.done === d.isDone && !ids.includes(t.id));
-        const other = state.tasks.filter(t => t.done !== d.isDone);
-        state.tasks = d.isDone ? other.concat(group, rest) : group.concat(rest, other);
-        save();
+        const pos = [];
+        state.tasks.forEach((t, i) => { if (ids.includes(t.id)) pos.push(i); });
+        const moved = ids.map(find).filter(Boolean);
+        if (moved.length === pos.length) { pos.forEach((p, k) => { state.tasks[p] = moved[k]; }); save(); }
       }
       render();
       void list.offsetHeight;
@@ -613,16 +872,26 @@ h1 #dt{font-weight:500}
     }, dur(240));
   }
 
-  /* ---------- Neuer Tag: Erledigtes weg, Offenes wandert mit ---------- */
+  /* ---------- Neuer Tag: Erledigtes weg, Offenes wandert mit, Wiederholungen kommen wieder ---------- */
   function rollover(initial) {
     const today = dayKey();
     if (state.day === today) return 0;
     if (today < state.day) { state.day = today; save(); return 0; }
     if (drag || settling || editingId) return 0;
-    const open = state.tasks.filter(t => !t.done);
-    const apply = () => { state.tasks = open; state.day = today; save(); render(false); };
+    const apply = () => {
+      state.tasks = state.tasks.filter(t => {
+        if (!t.done) return true;
+        if (!t.repeat) return false;
+        t.done = false;
+        t.date = nextOcc(t.repeat, maxKey(today, addDays(eff(t), 1)));
+        return true;
+      });
+      state.day = today;
+      save();
+      render(false);
+    };
     if (initial) apply(); else flip(apply);
-    return open.length;
+    return state.tasks.filter(t => !t.done && eff(t) < today).length;
   }
   function carriedToast(n) {
     if (n) toast(n === 1 ? '1 offene Aufgabe in den neuen Tag übernommen' : n + ' offene Aufgaben in den neuen Tag übernommen');
@@ -636,6 +905,7 @@ h1 #dt{font-weight:500}
       renderDate();
       carriedToast(rollover(false));
       render(false);
+      if (planId) syncPlan();
     }
     scheduleMidnight();
   }
@@ -648,6 +918,216 @@ h1 #dt{font-weight:500}
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
   addEventListener('focus', tick);
   addEventListener('pageshow', tick);
+
+  /* ---------- Leisten von unten (Farbe, Planen) ---------- */
+  let openedAt = 0, planId = null, planStart = null;
+  function openSheet(s) {
+    for (const x of [colorSheet, plan]) if (x !== s) { x.classList.remove('open'); x.inert = true; }
+    s.inert = false;
+    s.classList.add('open');
+    scrim.classList.add('open');
+    openedAt = performance.now();
+  }
+  function closeSheets() {
+    for (const x of [colorSheet, plan]) { x.classList.remove('open'); x.inert = true; }
+    scrim.classList.remove('open');
+    els.forEach(el => el.classList.remove('planning'));
+    planId = null;
+  }
+  scrim.addEventListener('click', () => { if (performance.now() - openedAt > 400) closeSheets(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && scrim.classList.contains('open')) closeSheets(); });
+
+  /* ---------- Planen: Fällig und Wiederholen ---------- */
+  const row = (attr, label, icon, tail = '') =>
+    '<button type="button" class="row" ' + attr + '><span class="ico">' + icon + '</span><span class="lbl">' + label + '</span><span class="hint">' + tail + '</span><span class="tick">' + TICK + '</span></button>';
+  $('dueRows').innerHTML =
+    row('data-a="today"', 'Heute', IC.today) +
+    row('data-a="tomorrow"', 'Morgen', IC.tomorrow) +
+    row('data-a="week"', 'Nächste Woche', IC.week) +
+    '<label class="row" data-a="pick"><span class="ico">' + IC.pick + '</span><span class="lbl">Datum auswählen</span><span class="hint">' + CHEV +
+    '</span><span class="tick">' + TICK + '</span><input type="date" id="pickDate" aria-label="Datum auswählen"></label>';
+  $('repRows').innerHTML =
+    '<div id="repList">' +
+      row('data-r="none"', 'Nie', IC.none) + row('data-r="d"', 'Täglich', IC.d) + row('data-r="w"', 'Wöchentlich', IC.w) +
+      row('data-r="wd"', 'Wochentage', IC.wd) + row('data-r="m"', 'Monatlich', IC.m) + row('data-r="y"', 'Jährlich', IC.y) +
+      row('data-r="c"', 'Benutzerdefiniert', IC.c, CHEV) +
+    '</div>' +
+    '<div id="repCustom" hidden>' +
+      '<button type="button" class="back" id="repBack">' + BACK + 'Wiederholen</button>' +
+      '<div class="every"><button type="button" id="nMinus" aria-label="Weniger">−</button><output id="nVal" aria-live="polite"></output><button type="button" id="nPlus" aria-label="Mehr">+</button></div>' +
+      '<div class="units" id="units" role="radiogroup" aria-label="Einheit">' +
+        [['d', 'Tage'], ['w', 'Wochen'], ['m', 'Monate'], ['y', 'Jahre']].map(([u, l]) => '<button type="button" role="radio" data-u="' + u + '">' + l + '</button>').join('') +
+      '</div>' +
+      '<div class="wdays" id="wdRow" role="group" aria-label="Wochentage" hidden>' +
+        WEEK.map(n => '<button type="button" class="wd" data-d="' + n + '" aria-label="' + WD[n] + '">' + WS[n] + '</button>').join('') +
+      '</div>' +
+      '<p class="note" id="repNote"></p>' +
+    '</div>';
+  const pick = $('pickDate');
+
+  const dueKeys = today => ({ today, tomorrow: addDays(today, 1), week: addDays(today, ((8 - fromKey(today).getDay()) % 7) || 7) });
+
+  function openPlan(id) {
+    const t = find(id);
+    if (!t || (planId === id && plan.classList.contains('open'))) return;
+    if (editingId) return;
+    planId = id;
+    planStart = maxKey(eff(t), dayKey());
+    plan.setAttribute('aria-label', 'Planen: ' + t.text);
+    showTab(false);
+    showCustom(false);
+    syncPlan();
+    openSheet(plan);
+    const li = els.get(id);
+    if (li) {
+      li.classList.add('planning');
+      // Aufgabe über der Leiste sichtbar halten
+      requestAnimationFrame(() => {
+        const over = li.getBoundingClientRect().bottom - (innerHeight - plan.offsetHeight) + 16;
+        if (over > 0) scrollBy({ top: over, behavior: reduced.matches ? 'auto' : 'smooth' });
+      });
+    }
+  }
+  function showTab(rep) {
+    $('tabDue').setAttribute('aria-selected', String(!rep));
+    $('tabRep').setAttribute('aria-selected', String(rep));
+    $('dueRows').hidden = rep;
+    $('repRows').hidden = !rep;
+  }
+  function showCustom(on) {
+    $('repList').hidden = on;
+    $('repCustom').hidden = !on;
+  }
+  $('tabDue').addEventListener('click', () => showTab(false));
+  $('tabRep').addEventListener('click', () => showTab(true));
+  $('planDone').addEventListener('click', closeSheets);
+
+  function commit() {
+    save();
+    flip(() => render());
+    syncPlan();
+  }
+
+  function setDate(k) {
+    const t = find(planId);
+    if (!t || !isKey(k)) return;
+    const today = dayKey();
+    if (k < today) k = today;
+    planStart = k;
+    if (t.repeat) {
+      const r = Object.assign({}, t.repeat, { a: k });
+      if (presetOf(t.repeat) === 'w') r.d = [fromKey(k).getDay()];
+      t.repeat = r;
+      t.date = nextOcc(r, k);
+    } else t.date = k;
+    commit();
+  }
+
+  function applyRepeat(r) {
+    const t = find(planId);
+    if (!t) return;
+    if (r) { r.a = planStart; t.repeat = r; t.date = nextOcc(r, planStart); }
+    else { delete t.repeat; t.date = planStart; }
+    commit();
+  }
+  function setPreset(p) {
+    const t = find(planId);
+    if (!t) return;
+    if (p === 'c') {
+      if (presetOf(t.repeat) !== 'c') applyRepeat({ u: 'd', n: 2 });
+      showCustom(true);
+      syncPlan();
+      return;
+    }
+    const wd = fromKey(planStart).getDay();
+    applyRepeat(p === 'none' ? null
+      : p === 'd' ? { u: 'd', n: 1 }
+      : p === 'w' ? { u: 'w', n: 1, d: [wd] }
+      : p === 'wd' ? { u: 'w', n: 1, d: [1, 2, 3, 4, 5] }
+      : { u: p, n: 1 });
+  }
+  const current = () => { const t = find(planId); return t && t.repeat ? Object.assign({}, t.repeat) : null; };
+  function stepN(delta) {
+    const r = current();
+    if (!r) return;
+    r.n = Math.min(Math.max(r.n + delta, 1), MAXN[r.u]);
+    applyRepeat(r);
+  }
+  function setUnit(u) {
+    const r = current();
+    if (!r || r.u === u) return;
+    const o = { u, n: Math.min(r.n, MAXN[u]) };
+    if (u === 'w') o.d = [fromKey(planStart).getDay()];
+    applyRepeat(o);
+  }
+  function toggleWeekday(n) {
+    const r = current();
+    if (!r || r.u !== 'w') return;
+    const d = new Set(r.d);
+    if (d.has(n)) { if (d.size === 1) return; d.delete(n); } else d.add(n);
+    r.d = [...d].sort();
+    applyRepeat(r);
+  }
+
+  $('dueRows').addEventListener('click', e => {
+    const b = e.target.closest('button.row');
+    if (b) setDate(dueKeys(dayKey())[b.dataset.a]);
+  });
+  pick.addEventListener('change', () => { if (isKey(pick.value)) setDate(pick.value); });
+  pick.addEventListener('click', () => { try { pick.showPicker(); } catch (_) {} });
+  $('repRows').addEventListener('click', e => {
+    const w = e.target.closest('.wd');
+    if (w) return toggleWeekday(+w.dataset.d);
+    const u = e.target.closest('[data-u]');
+    if (u) return setUnit(u.dataset.u);
+    const b = e.target.closest('button.row');
+    if (b) setPreset(b.dataset.r);
+  });
+  $('repBack').addEventListener('click', () => { showCustom(false); syncPlan(); });
+  $('nMinus').addEventListener('click', () => stepN(-1));
+  $('nPlus').addEventListener('click', () => stepN(1));
+
+  function syncPlan() {
+    const t = find(planId);
+    if (!t) { closeSheets(); return; }
+    const today = dayKey(), k = maxKey(eff(t), today), o = dueKeys(today);
+    const hit = ['today', 'tomorrow', 'week'].find(a => o[a] === k) || '';
+    $('dueRows').querySelectorAll('.row').forEach(r => {
+      const a = r.dataset.a;
+      r.setAttribute('aria-checked', String(a === 'pick' ? !hit : a === hit));
+      if (a !== 'pick') r.querySelector('.hint').textContent = WS[fromKey(o[a]).getDay()];
+    });
+    $('dueRows').querySelector('[data-a="pick"] .lbl').textContent = hit ? 'Datum auswählen' : shortDate(k);
+    pick.min = today;
+    pick.value = k;
+
+    const r = t.repeat, p = presetOf(r), base = fromKey(planStart);
+    const hints = {
+      none: '', d: '', wd: 'Mo–Fr',
+      w: WS[p === 'w' ? r.d[0] : base.getDay()],
+      m: 'am ' + base.getDate() + '.',
+      y: base.getDate() + '. ' + MS[base.getMonth()]
+    };
+    $('repList').querySelectorAll('.row').forEach(b => {
+      const x = b.dataset.r;
+      b.setAttribute('aria-checked', String(x === p));
+      const h = b.querySelector('.hint');
+      if (x !== 'c') { h.textContent = hints[x]; return; }
+      h.replaceChildren();
+      if (p === 'c') { const sp = document.createElement('span'); sp.textContent = repeatLabel(r); h.append(sp); }
+      h.insertAdjacentHTML('beforeend', CHEV);
+    });
+
+    if (r) {
+      $('nVal').textContent = phrase(r);
+      $('nMinus').disabled = r.n <= 1;
+      $('nPlus').disabled = r.n >= MAXN[r.u];
+      $('units').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.u === r.u)));
+      $('wdRow').hidden = r.u !== 'w';
+      $('wdRow').querySelectorAll('.wd').forEach(b => b.setAttribute('aria-pressed', String(r.u === 'w' && r.d.includes(+b.dataset.d))));
+      $('repNote').textContent = 'Als Nächstes: ' + whenText(k);
+    }
+  }
 
   /* ---------- Farbwahl ---------- */
   swatches.innerHTML = PRESETS.map(([n, c]) =>
@@ -678,21 +1158,8 @@ h1 #dt{font-weight:500}
   swatches.addEventListener('click', e => { const b = e.target.closest('button.sw'); if (b) setColor(b.dataset.c); });
   picker.addEventListener('input', () => setColor(picker.value));
   picker.addEventListener('change', () => setColor(picker.value));
-
-  function openSheet() {
-    sheet.inert = false;
-    sheet.classList.add('open');
-    scrim.classList.add('open');
-  }
-  function closeSheet() {
-    sheet.classList.remove('open');
-    scrim.classList.remove('open');
-    sheet.inert = true;
-  }
-  $('paint').addEventListener('click', openSheet);
-  $('sheetDone').addEventListener('click', () => { closeSheet(); $('paint').focus({ preventScroll: true }); });
-  scrim.addEventListener('click', closeSheet);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('open')) closeSheet(); });
+  $('paint').addEventListener('click', () => openSheet(colorSheet));
+  $('sheetDone').addEventListener('click', () => { closeSheets(); $('paint').focus({ preventScroll: true }); });
 
   /* ---------- Eingabeleiste über der iPhone-Tastatur halten ---------- */
   const dock = $('dock'), vv = window.visualViewport;
@@ -716,7 +1183,7 @@ h1 #dt{font-weight:500}
     b.onclick = fn ? () => { fn(); hideToast(); } : null;
     $('toast').classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideToast, action ? 5000 : 4000);
+    toastTimer = setTimeout(hideToast, action ? 5000 : 4500);
   }
   function hideToast() { $('toast').classList.remove('show'); }
 
@@ -730,7 +1197,6 @@ h1 #dt{font-weight:500}
   if (carried) setTimeout(() => carriedToast(carried), 500);
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('preload')));
 
-  // Als App auf dem Gerät vorhalten (offline nutzbar)
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
