@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>To-do-Liste</title>
-<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Aufgaben für morgen stehen in einer eigenen Leiste darunter, spätere tauchen erst am Vortag auf; ein Monatskalender zeigt, was an welchem Tag ansteht (Früh-, Spät- und Nachtschicht mit gelbem, rotem und schwarzem Punkt), man kann dort direkt Aufgaben für einen Tag eintragen und sie per Gedrückthalten bearbeiten, löschen oder eine Wiederholung mit Enddatum versehen; Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
+<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Aufgaben für morgen stehen in einer eigenen Leiste darunter, spätere tauchen erst am Vortag auf, und wer etwas auf einen Tag legt, an dem schon etwas steht (auch durch Wiederholungen), bekommt eine einzige Rückfrage mit allen Überschneidungen; ein Monatskalender zeigt, was an welchem Tag ansteht (Früh-, Spät- und Nachtschicht mit gelbem, rotem und schwarzem Punkt), man kann dort direkt Aufgaben für einen Tag eintragen und sie per Gedrückthalten bearbeiten, löschen oder eine Wiederholung mit Enddatum versehen; Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
 <meta name="theme-color" content="#dcd3ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -204,6 +204,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 .ask li{position:relative;padding:7px 0 7px 18px;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
 .ask li::before{content:"";position:absolute;left:2px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 .ask li .r{display:block;margin-top:1px;color:var(--muted);font-size:14px}
+.ask li .w{display:block;margin-top:2px;color:var(--ink);font:600 14px/1.3 var(--round)}
 .ask li.more{color:var(--muted);font-size:15px}
 .ask li.more::before{display:none}
 .ask .q{margin:0 0 16px;color:var(--muted);font-size:16px}
@@ -252,9 +253,9 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .45s var(--ease),background-color .2s}
 .cday li[data-id]::before{left:10px}
 .cday li.pressing{transform:scale(.97);background:var(--band)}
-.cday li.f::before{background:#f5b400}
-.cday li.s::before{background:#e5383b}
-.cday li.n::before{background:#111;box-shadow:0 0 0 1px var(--muted)}
+.cday li.f::before,.ask li.f::before{background:#f5b400}
+.cday li.s::before,.ask li.s::before{background:#e5383b}
+.cday li.n::before,.ask li.n::before{background:#111;box-shadow:0 0 0 1px var(--muted)}
 #calSheet.open{transition:transform .45s var(--ease),visibility 0s,var(--tc),filter .2s}
 #calSheet.under{filter:brightness(.72)}
 .plan.over{z-index:23}
@@ -1072,7 +1073,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   addEventListener('pageshow', tick);
 
   /* ---------- Leisten von unten (Farbe, Planen) ---------- */
-  let openedAt = 0, planId = null, planStart = null, planBefore = null, planFromCal = false;
+  let openedAt = 0, planId = null, planStart = null, planBefore = null, planFromCal = false, checkBase = null;
   // Die Abdunkelung ist nur da, solange ein Menü offen ist: iOS färbt die Statusleiste
   // nach festen Elementen am oberen Rand, sonst nach dem Seitenhintergrund
   let scrimTimer;
@@ -1088,6 +1089,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     openedAt = performance.now();
   }
   function closeSheets() {
+    if (pendingAsk(closeSheets)) return;
     if (planFromCal && plan.classList.contains('open')) return closePlanToCal();
     const id = planId;
     if (!askEl.hidden) hideAsk();
@@ -1199,6 +1201,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     if (editingId) return;
     planId = id;
     planFromCal = fromCal;
+    checkBase = null;
     $('planTitle').textContent = t.text;
     $('planTitle').hidden = !fromCal;
     planBefore = { date: t.date, repeat: t.repeat ? JSON.parse(JSON.stringify(t.repeat)) : undefined };
@@ -1248,7 +1251,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     if (planFromCal) renderCal();
   }
 
-  function setDate(k, confirmed) {
+  function setDate(k) {
     const t = find(planId);
     if (!t || !isKey(k)) return;
     const today = dayKey();
@@ -1260,40 +1263,91 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       d = nextOcc(r, k);
       if (!d) { delete r.e; d = nextOcc(r, k); }
     }
-    // Tag liegt hinter morgen und ist damit verborgen: erst zeigen, was dort schon steht
-    if (!confirmed && d !== eff(t) && d > addDays(today, 1)) {
-      const others = state.tasks.filter(x => x.id !== t.id && !x.done && eff(x) === d);
-      if (others.length) return ask(d, others, () => setDate(k, true));
+    guard(t, d, r, () => {
+      planStart = k;
+      if (r) t.repeat = r;
+      t.date = d;
+      commit();
+    }, 'Anderer Tag');
+  }
+
+  /* ---------- Überschneidungen an Tagen, die man noch nicht sieht ---------- */
+  // Ab übermorgen (heute und morgen stehen ja sichtbar in der Liste), zwei Jahre voraus
+  const AHEAD = 730;
+  function occDays(date, r, from, to) {
+    const out = [];
+    if (!r) { if (date >= from && date <= to) out.push(date); return out; }
+    for (let k = maxKey(date, from); k <= to; k = addDays(k, 1)) {
+      if (r.e && k > r.e) break;
+      if (k === date || (k > date && matches(r, k))) out.push(k);
     }
-    planStart = k;
-    if (r) t.repeat = r;
-    t.date = d;
-    commit();
+    return out;
+  }
+  // Andere offene Aufgaben (auch Wiederholungen), die auf einen Termin dieses Plans fallen
+  function clashes(id, date, r) {
+    const today = dayKey(), res = new Map();
+    const mine = occDays(date, r, addDays(today, 2), addDays(today, AHEAD));
+    if (!mine.length) return res;
+    for (const x of state.tasks) {
+      if (x.id === id) continue;
+      const e = eff(x), days = mine.filter(k => (k === e && !x.done) || (x.repeat && k > e && matches(x.repeat, k)));
+      if (days.length) res.set(x.id, days);
+    }
+    return res;
+  }
+  // Nur was durch die Änderung neu dazukommt: Bekanntes wird nicht noch einmal gefragt
+  function newClashes(t, date, r) {
+    const b = checkBase && checkBase.id === t.id ? checkBase : { date: eff(t), repeat: t.repeat };
+    const before = clashes(t.id, b.date, b.repeat || null), to = addDays(dayKey(), AHEAD), out = [];
+    for (const [id, days] of clashes(t.id, date, r)) {
+      const old = new Set(before.get(id) || []), fresh = days.filter(k => !old.has(k)), x = find(id);
+      if (!fresh.length) continue;
+      const lasts = q => !!q && (!q.e || q.e > to);
+      out.push({ x, days: fresh, open: fresh.length > 1 && lasts(r) && lasts(x.repeat) });
+    }
+    return out.sort((a, b) => b.days.length - a.days.length || (a.days[0] < b.days[0] ? -1 : 1));
+  }
+  function guard(t, date, r, yes, no) {
+    const g = newClashes(t, date, r);
+    if (!g.length) { checkBase = null; return yes(); }
+    ask(g, () => { checkBase = null; yes(); }, { no, repeat: !!r });
+  }
+  // Eigene Wiederholung wird live eingestellt: erst beim Verlassen nachfragen
+  function pendingAsk(then) {
+    if (!checkBase || !planId || !plan.classList.contains('open') || !askEl.hidden) return false;
+    const t = find(planId);
+    const g = t ? newClashes(t, eff(t), t.repeat || null) : [];
+    if (!g.length) { checkBase = null; return false; }
+    ask(g, () => { checkBase = null; then(); }, { no: 'Ändern', repeat: !!t.repeat });
+    return true;
   }
 
   /* ---------- Rückfrage: An dem Tag steht schon etwas ---------- */
   const askEl = $('ask');
   let askYes = null, askTimer;
-  function ask(k, others, yes) {
+  function ask(groups, yes, opts = {}) {
     askYes = yes;
-    $('askDay').textContent = longDate(k);
+    const days = new Set(groups.flatMap(g => g.days)), one = days.size === 1;
+    $('askDay').textContent = one ? longDate(groups[0].days[0]) : 'An mehreren Tagen';
+    $('askQ').textContent = one && !opts.repeat ? 'Trotzdem an diesem Tag eintragen?' : 'Trotzdem so eintragen?';
+    $('askNo').textContent = opts.no || 'Anderer Tag';
     const ul = $('askList');
     ul.replaceChildren();
-    others.slice(0, 5).forEach(x => {
+    const span = (cls, text) => { const sp = document.createElement('span'); sp.className = cls; sp.textContent = text; return sp; };
+    groups.slice(0, 5).forEach(({ x, days: d, open }) => {
       const li = document.createElement('li');
       li.textContent = x.text;
-      if (x.repeat) {
-        const sp = document.createElement('span');
-        sp.className = 'r';
-        sp.textContent = '↻ ' + repeatLabel(x.repeat);
-        li.append(sp);
-      }
+      const sh = shiftOf(x.text);
+      if (sh) li.classList.add(sh);
+      if (x.repeat) li.append(span('r', '↻ ' + repeatLabel(x.repeat)));
+      if (!one) li.append(span('w', d.length === 1 ? 'am ' + shortDate(d[0])
+        : (open ? 'an mehreren Tagen' : 'an ' + d.length + ' Tagen') + ', ab ' + endText(d[0])));
       ul.append(li);
     });
-    if (others.length > 5) {
+    if (groups.length > 5) {
       const li = document.createElement('li');
       li.className = 'more';
-      li.textContent = 'und ' + (others.length - 5) + ' weitere';
+      li.textContent = 'und ' + (groups.length - 5) + ' weitere';
       ul.append(li);
     }
     plan.inert = true;
@@ -1325,8 +1379,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     if (!t || !t.repeat) return;
     const r = Object.assign({}, t.repeat), min = maxKey(eff(t), dayKey());
     if (isKey(k)) r.e = k < min ? min : k; else delete r.e;
-    t.repeat = r;
-    commit();
+    guard(t, eff(t), r, () => { t.repeat = r; commit(); }, 'Ändern');
   }
   endIn.addEventListener('change', () => setEnd(endIn.value));
   endIn.addEventListener('click', () => { try { endIn.showPicker(); } catch (_) {} });
@@ -1349,19 +1402,27 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   $('askNo').addEventListener('click', () => closeAsk(false));
   $('askYes').addEventListener('click', () => closeAsk(true));
 
-  function applyRepeat(r) {
+  function planRepeat(t, r) {
+    if (!r) return { r: null, d: planStart };
+    if (t.repeat && t.repeat.e && !r.e) r.e = t.repeat.e;
+    r.a = planStart;
+    let d = nextOcc(r, planStart);
+    if (!d) { delete r.e; d = nextOcc(r, planStart); }
+    return { r, d };
+  }
+  function applyRepeat(r, ask) {
     const t = find(planId);
     if (!t) return;
-    if (r) {
-      if (t.repeat && t.repeat.e && !r.e) r.e = t.repeat.e;
-      r.a = planStart;
-      let d = nextOcc(r, planStart);
-      if (!d) { delete r.e; d = nextOcc(r, planStart); }
-      t.repeat = r;
-      t.date = d;
-    }
-    else { delete t.repeat; t.date = planStart; }
-    commit();
+    const n = planRepeat(t, r);
+    const go = () => {
+      if (n.r) t.repeat = n.r; else delete t.repeat;
+      t.date = n.d;
+      commit();
+    };
+    if (ask) return guard(t, n.d, n.r, go, 'Ändern');
+    // Feineinstellung: merken, wie es vorher war, und beim Verlassen einmal fragen
+    if (!checkBase) checkBase = { id: t.id, date: eff(t), repeat: t.repeat ? Object.assign({}, t.repeat) : null };
+    go();
   }
   function setPreset(p) {
     const t = find(planId);
@@ -1377,7 +1438,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       : p === 'd' ? { u: 'd', n: 1 }
       : p === 'w' ? { u: 'w', n: 1, d: [wd] }
       : p === 'wd' ? { u: 'w', n: 1, d: [1, 2, 3, 4, 5] }
-      : { u: p, n: 1 });
+      : { u: p, n: 1 }, true);
   }
   const current = () => { const t = find(planId); return t && t.repeat ? Object.assign({}, t.repeat) : null; };
   function stepN(delta) {
@@ -1416,7 +1477,8 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     const b = e.target.closest('button.row');
     if (b) setPreset(b.dataset.r);
   });
-  $('repBack').addEventListener('click', () => { showCustom(false); syncPlan(); });
+  const leaveCustom = () => { showCustom(false); syncPlan(); };
+  $('repBack').addEventListener('click', () => { if (!pendingAsk(leaveCustom)) leaveCustom(); });
   $('nMinus').addEventListener('click', () => stepN(-1));
   $('nPlus').addEventListener('click', () => stepN(1));
 
