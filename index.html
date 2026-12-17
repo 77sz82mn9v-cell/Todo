@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>To-do-Liste</title>
-<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Spätere Tage stehen als eigene Abschnitte darunter, Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
+<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Aufgaben für morgen stehen in einer eigenen Leiste darunter, spätere tauchen erst am Vortag auf; Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
 <meta name="theme-color" content="#dcd3ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -395,6 +395,8 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   // Für welchen Tag eine Aufgabe gilt: gesetztes Datum, sonst der Tag, an dem sie angelegt wurde
   const eff = t => t.date || t.created;
   const sectionOf = (t, today) => (eff(t) > today ? eff(t) : today);
+  // Sichtbar ist nur heute und morgen; Späteres taucht erst am Vortag auf (die gerade geplante Aufgabe bleibt stehen)
+  const visible = (t, today) => sectionOf(t, today) <= addDays(today, 1) || t.id === planId;
 
   /* ---------- Farben ---------- */
   const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
@@ -511,10 +513,11 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     return li;
   }
 
-  // Abschnitte: heute (mit Übertrag), danach jeder spätere Tag; darin erst Offenes, dann Erledigtes
+  // Abschnitte: heute (mit Übertrag), darunter morgen; darin erst Offenes, dann Erledigtes
   function sections(today) {
     const groups = new Map([[today, []]]);
     for (const t of state.tasks) {
+      if (!visible(t, today)) continue;
       const k = sectionOf(t, today);
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(t);
@@ -527,7 +530,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 
   function render(animateNew = true) {
     const today = dayKey(), view = sections(today);
-    const ids = new Set(state.tasks.map(t => t.id));
+    const ids = new Set(view.flatMap(s => s.tasks.map(t => t.id)));
     for (const [id, el] of els) if (!ids.has(id)) { el.remove(); els.delete(id); }
     const used = new Set(view.filter(s => s.key !== today).map(s => s.key));
     for (const [k, el] of heads) if (!used.has(k)) { el.remove(); heads.delete(k); }
@@ -920,7 +923,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   addEventListener('pageshow', tick);
 
   /* ---------- Leisten von unten (Farbe, Planen) ---------- */
-  let openedAt = 0, planId = null, planStart = null;
+  let openedAt = 0, planId = null, planStart = null, planBefore = null;
   function openSheet(s) {
     for (const x of [colorSheet, plan]) if (x !== s) { x.classList.remove('open'); x.inert = true; }
     s.inert = false;
@@ -929,10 +932,46 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     openedAt = performance.now();
   }
   function closeSheets() {
+    const id = planId;
     for (const x of [colorSheet, plan]) { x.classList.remove('open'); x.inert = true; }
     scrim.classList.remove('open');
     els.forEach(el => el.classList.remove('planning'));
     planId = null;
+    if (id) tuckAway(id);
+  }
+
+  // Aufgabe liegt nach dem Planen weiter weg als morgen: sanft ausblenden, bis zum Vortag
+  function tuckAway(id) {
+    const t = find(id), li = els.get(id), today = dayKey();
+    if (!t || !li || visible(t, today)) return;
+    const before = planBefore, head = heads.get(sectionOf(t, today));
+    const finish = () => {
+      flip(() => render());
+      toast('Geplant für ' + shortDate(eff(t)), 'Rückgängig', () => {
+        if (!find(id) || !before) return;
+        if (before.date) t.date = before.date; else delete t.date;
+        if (before.repeat) t.repeat = before.repeat; else delete t.repeat;
+        save();
+        flip(() => render());
+      });
+    };
+    if (!li.animate || reduced.matches) return finish();
+    li.classList.add('leaving');
+    const out = [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(14px) scale(.96)' }];
+    const opts = { duration: 240, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' };
+    if (head) head.animate(out, opts);
+    let gone = false;
+    const go = () => {
+      if (gone) return;
+      gone = true;
+      li.classList.remove('leaving');
+      li.getAnimations().forEach(a => a.cancel());
+      if (head) head.getAnimations().forEach(a => a.cancel());
+      finish();
+    };
+    const a = li.animate(out, opts);
+    a.onfinish = a.oncancel = go;
+    setTimeout(go, 400);
   }
   scrim.addEventListener('click', () => { if (performance.now() - openedAt > 400) closeSheets(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && scrim.classList.contains('open')) closeSheets(); });
@@ -972,6 +1011,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     if (!t || (planId === id && plan.classList.contains('open'))) return;
     if (editingId) return;
     planId = id;
+    planBefore = { date: t.date, repeat: t.repeat ? JSON.parse(JSON.stringify(t.repeat)) : undefined };
     planStart = maxKey(eff(t), dayKey());
     plan.setAttribute('aria-label', 'Planen: ' + t.text);
     showTab(false);
