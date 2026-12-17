@@ -191,6 +191,28 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 .toast span{padding:10px 0}
 .toast button{border:0;background:none;color:inherit;font:700 15px/1 var(--round);padding:0 14px;min-height:44px;border-radius:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 
+.sheet.plan.open{transition:transform .45s var(--ease),visibility 0s,var(--tc),filter .2s}
+.plan.asking{filter:brightness(.72)}
+.ask{position:fixed;left:50%;top:50%;z-index:25;width:min(340px,calc(100% - 48px));max-height:calc(100dvh - 48px);overflow-y:auto;box-sizing:border-box;
+  padding:22px 20px 16px;border-radius:26px;background:var(--surface);color:var(--ink);
+  box-shadow:0 24px 60px var(--sh2),0 2px 8px var(--sh1);opacity:0;transform:translate(-50%,-50%) scale(.94);
+  transition:opacity .18s,transform .26s cubic-bezier(.2,.9,.3,1.15)}
+.ask.open{opacity:1;transform:translate(-50%,-50%)}
+.ask .eyebrow{margin:0;color:var(--muted);font:600 14px/1.3 var(--round)}
+.ask h3{margin:3px 0 14px;font:700 22px/1.2 var(--round);letter-spacing:-.01em}
+.ask ul{list-style:none;margin:0 0 14px;padding:6px 14px;border-radius:16px;background:var(--band)}
+.ask li{position:relative;padding:7px 0 7px 18px;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.ask li::before{content:"";position:absolute;left:2px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.ask li .r{display:block;margin-top:1px;color:var(--muted);font-size:14px}
+.ask li.more{color:var(--muted);font-size:15px}
+.ask li.more::before{display:none}
+.ask .q{margin:0 0 16px;color:var(--muted);font-size:16px}
+.ask .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ask .btns button{min-height:50px;border:0;border-radius:16px;font:650 16px/1 var(--round);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ask .btns button:active{transform:scale(.97)}
+.ask .btns button:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+#askNo{background:var(--band);color:var(--ink)}
+#askYes{background:var(--accent);color:var(--on-accent)}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;transition-duration:1ms!important;transition-delay:0s!important}
 }
@@ -249,6 +271,13 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   <div class="rows" id="dueRows" role="tabpanel" aria-labelledby="tabDue"></div>
   <div class="rows" id="repRows" role="tabpanel" aria-labelledby="tabRep" hidden></div>
 </section>
+<div class="ask" id="ask" role="alertdialog" aria-modal="true" aria-labelledby="askDay" aria-describedby="askQ" hidden>
+  <p class="eyebrow">Schon geplant</p>
+  <h3 id="askDay"></h3>
+  <ul id="askList"></ul>
+  <p class="q" id="askQ">Trotzdem an diesem Tag eintragen?</p>
+  <div class="btns"><button type="button" id="askNo">Anderer Tag</button><button type="button" id="askYes">Eintragen</button></div>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastBtn" type="button" hidden></button></div>
 
@@ -931,6 +960,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     for (const x of [colorSheet, plan]) if (x !== s) { x.classList.remove('open'); x.inert = true; }
     s.inert = false;
     s.classList.add('open');
+    hideToast();
     clearTimeout(scrimTimer);
     scrim.hidden = false;
     void scrim.offsetWidth;
@@ -939,6 +969,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   }
   function closeSheets() {
     const id = planId;
+    if (!askEl.hidden) hideAsk();
     for (const x of [colorSheet, plan]) { x.classList.remove('open'); x.inert = true; }
     scrim.classList.remove('open');
     clearTimeout(scrimTimer);
@@ -981,8 +1012,15 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     a.onfinish = a.oncancel = go;
     setTimeout(go, 400);
   }
-  scrim.addEventListener('click', () => { if (performance.now() - openedAt > 400) closeSheets(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && scrim.classList.contains('open')) closeSheets(); });
+  scrim.addEventListener('click', () => {
+    if (!askEl.hidden) return closeAsk(false);
+    if (performance.now() - openedAt > 400) closeSheets();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (!askEl.hidden) closeAsk(false);
+    else if (scrim.classList.contains('open')) closeSheets();
+  });
 
   /* ---------- Planen: Fällig und Wiederholen ---------- */
   const row = (attr, label, icon, tail = '') =>
@@ -1056,20 +1094,77 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     syncPlan();
   }
 
-  function setDate(k) {
+  function setDate(k, confirmed) {
     const t = find(planId);
     if (!t || !isKey(k)) return;
     const today = dayKey();
     if (k < today) k = today;
-    planStart = k;
+    let r = null, d = k;
     if (t.repeat) {
-      const r = Object.assign({}, t.repeat, { a: k });
+      r = Object.assign({}, t.repeat, { a: k });
       if (presetOf(t.repeat) === 'w') r.d = [fromKey(k).getDay()];
-      t.repeat = r;
-      t.date = nextOcc(r, k);
-    } else t.date = k;
+      d = nextOcc(r, k);
+    }
+    // Tag liegt hinter morgen und ist damit verborgen: erst zeigen, was dort schon steht
+    if (!confirmed && d !== eff(t) && d > addDays(today, 1)) {
+      const others = state.tasks.filter(x => x.id !== t.id && !x.done && eff(x) === d);
+      if (others.length) return ask(d, others, () => setDate(k, true));
+    }
+    planStart = k;
+    if (r) t.repeat = r;
+    t.date = d;
     commit();
   }
+
+  /* ---------- Rückfrage: An dem Tag steht schon etwas ---------- */
+  const askEl = $('ask');
+  let askYes = null, askTimer;
+  function ask(k, others, yes) {
+    askYes = yes;
+    $('askDay').textContent = longDate(k);
+    const ul = $('askList');
+    ul.replaceChildren();
+    others.slice(0, 5).forEach(x => {
+      const li = document.createElement('li');
+      li.textContent = x.text;
+      if (x.repeat) {
+        const sp = document.createElement('span');
+        sp.className = 'r';
+        sp.textContent = '↻ ' + repeatLabel(x.repeat);
+        li.append(sp);
+      }
+      ul.append(li);
+    });
+    if (others.length > 5) {
+      const li = document.createElement('li');
+      li.className = 'more';
+      li.textContent = 'und ' + (others.length - 5) + ' weitere';
+      ul.append(li);
+    }
+    plan.inert = true;
+    plan.classList.add('asking');
+    clearTimeout(askTimer);
+    askEl.hidden = false;
+    void askEl.offsetWidth;
+    askEl.classList.add('open');
+    $('askYes').focus({ preventScroll: true });
+  }
+  function hideAsk() {
+    askYes = null;
+    askEl.classList.remove('open');
+    plan.classList.remove('asking');
+    clearTimeout(askTimer);
+    askTimer = setTimeout(() => { if (!askEl.classList.contains('open')) askEl.hidden = true; }, dur(220));
+  }
+  function closeAsk(ok) {
+    if (askEl.hidden || !askEl.classList.contains('open')) return;
+    const yes = askYes;
+    hideAsk();
+    plan.inert = false;
+    if (ok && yes) yes(); else syncPlan();
+  }
+  $('askNo').addEventListener('click', () => closeAsk(false));
+  $('askYes').addEventListener('click', () => closeAsk(true));
 
   function applyRepeat(r) {
     const t = find(planId);
