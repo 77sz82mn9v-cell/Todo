@@ -30,7 +30,10 @@
 html{background:var(--bg);transition:background-color .5s}
 html.preload *,html.preload{transition:none!important}
 body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:17px/1.45 var(--sans);
-  -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow-x:clip;touch-action:manipulation;transition:var(--tc)}
+  -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overflow-x:clip;touch-action:manipulation;transition:var(--tc);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Keine blaue Textauswahl beim Gedrückthalten – nur Eingabefelder bleiben markierbar */
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 button{font:inherit;color:inherit}
 main{max-width:580px;margin:0 auto;
   padding:calc(env(safe-area-inset-top) + 40px) calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 130px) calc(env(safe-area-inset-left) + 20px)}
@@ -904,8 +907,15 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   // Nach dem Gedrückthalten löst das Loslassen sonst einen Tipp auf der gerade
   // aufgehenden Leiste aus: diesen einen Klick verschlucken
   let eatClick = false, eatTimer;
-  const armClickEater = () => { eatClick = true; clearTimeout(eatTimer); eatTimer = setTimeout(() => { eatClick = false; }, 10000); };
-  const releaseEater = () => { if (eatClick) { clearTimeout(eatTimer); eatTimer = setTimeout(() => { eatClick = false; }, 350); } };
+  // iOS legt beim Gedrückthalten sonst eine blaue Textauswahl über die Seite
+  const inField = n => { const el = n && (n.nodeType === 1 ? n : n.parentElement); return !!(el && el.closest('input, textarea')); };
+  const clearSel = () => {
+    const sel = window.getSelection && getSelection();
+    if (sel && sel.rangeCount && !inField(sel.anchorNode) && !inField(document.activeElement)) sel.removeAllRanges();
+  };
+  document.addEventListener('selectstart', e => { if (!inField(e.target)) e.preventDefault(); });
+  const armClickEater = () => { clearSel(); eatClick = true; clearTimeout(eatTimer); eatTimer = setTimeout(() => { eatClick = false; }, 10000); };
+  const releaseEater = () => { if (eatClick) { clearSel(); clearTimeout(eatTimer); eatTimer = setTimeout(() => { eatClick = false; }, 350); } };
   document.addEventListener('pointerup', releaseEater, true);
   document.addEventListener('pointercancel', releaseEater, true);
   document.addEventListener('click', e => {
