@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>To-do-Liste</title>
-<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Aufgaben für morgen stehen in einer eigenen Leiste darunter, spätere tauchen erst am Vortag auf; ein Monatskalender zeigt, was an welchem Tag ansteht, und man kann dort direkt Aufgaben für einen Tag eintragen; Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
+<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Aufgaben für morgen stehen in einer eigenen Leiste darunter, spätere tauchen erst am Vortag auf; ein Monatskalender zeigt, was an welchem Tag ansteht (Früh-, Spät- und Nachtschicht mit gelbem, rotem und schwarzem Punkt), man kann dort direkt Aufgaben für einen Tag eintragen und sie per Gedrückthalten bearbeiten, löschen oder eine Wiederholung mit Enddatum versehen; Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
 <meta name="theme-color" content="#dcd3ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -227,9 +227,13 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 .cd.today span{color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
 .cd[aria-pressed="true"] span{background:var(--accent);color:var(--on-accent);box-shadow:none}
 .cd.past{color:var(--muted);opacity:.4;cursor:default}
-.cd i{position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent)}
-.cd i.rep{background:none;box-shadow:inset 0 0 0 1.5px var(--muted)}
-.cd[aria-pressed="true"] i{background:var(--on-accent);box-shadow:none}
+.cd .dots{position:absolute;left:0;right:0;bottom:5px;display:flex;justify-content:center;gap:3px}
+.cd .dots i{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.cd .dots i.f{background:#f5b400;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
+.cd .dots i.s{background:#e5383b}
+.cd .dots i.n{background:#111;box-shadow:0 0 0 1px var(--muted)}
+.cd[aria-pressed="true"] .dots i{box-shadow:0 0 0 1.5px var(--on-accent)}
+.cd[aria-pressed="true"] .dots i:not([class]){background:var(--on-accent)}
 .cd:focus-visible{outline:none}
 .cd:focus-visible span{box-shadow:0 0 0 3px var(--ring)}
 .cday{margin:12px 0 18px;padding:14px 16px 14px;border-radius:18px;background:var(--band)}
@@ -244,6 +248,31 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 .cday li.none{padding-left:0;color:var(--muted)}
 .cday li.none::before{display:none}
 .cday li.new{animation:enter .42s var(--ease)}
+.cday li[data-id]{margin:0 -8px;padding-left:26px;padding-right:8px;border-radius:12px;cursor:default;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .45s var(--ease),background-color .2s}
+.cday li[data-id]::before{left:10px}
+.cday li.pressing{transform:scale(.97);background:var(--band)}
+.cday li.f::before{background:#f5b400}
+.cday li.s::before{background:#e5383b}
+.cday li.n::before{background:#111;box-shadow:0 0 0 1px var(--muted)}
+#calSheet.open{transition:transform .45s var(--ease),visibility 0s,var(--tc),filter .2s}
+#calSheet.under{filter:brightness(.72)}
+.plan.over{z-index:23}
+.ptitle{margin:4px 0 0;padding:0 12px;text-align:center;color:var(--muted);font:600 15px/1.3 var(--round);overflow-wrap:anywhere}
+.endwrap{position:relative;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.endwrap .lbl{white-space:nowrap}
+.endwrap small{display:none;margin-top:3px;color:var(--accent);font:600 15px/1.3 var(--round)}
+.endwrap.set small{display:block}
+.endwrap.set .hint{display:none}
+.endwrap.set .row{padding-right:58px}
+.endclear{position:absolute;right:8px;top:39px;transform:translateY(-50%);z-index:2;width:38px;height:38px;border:0;border-radius:50%;
+  background:var(--band);color:var(--ink);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.endclear:active{transform:translateY(-50%) scale(.9)}
+.pdel{display:flex;align-items:center;gap:16px;width:100%;min-height:54px;margin:10px 0 0;padding:0 12px;border:0;border-radius:16px;background:none;
+  color:#d9363e;color:color-mix(in srgb,#e5383b 72%,var(--ink));font:600 17px/1 var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pdel:active{background:var(--band)}
+.pdel svg{flex:none;width:26px}
+
 .cadd{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:box-shadow .25s}
 .cadd:focus-within{box-shadow:0 0 0 3px var(--ring)}
 .cadd input{flex:1;min-width:0;height:42px;border:0;outline:0;background:none;color:var(--ink);font:400 16px/1.2 var(--sans);padding:0;-webkit-appearance:none;appearance:none;border-radius:0}
@@ -328,8 +357,10 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     </div>
     <button type="button" class="fin" id="planDone">Fertig</button>
   </div>
+  <p class="ptitle" id="planTitle" hidden></p>
   <div class="rows" id="dueRows" role="tabpanel" aria-labelledby="tabDue"></div>
   <div class="rows" id="repRows" role="tabpanel" aria-labelledby="tabRep" hidden></div>
+  <button type="button" class="pdel" id="planDel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-12M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7"/></svg>Aufgabe löschen</button>
 </section>
 <div class="ask" id="ask" role="alertdialog" aria-modal="true" aria-labelledby="askDay" aria-describedby="askQ" hidden>
   <p class="eyebrow">Schon geplant</p>
@@ -370,6 +401,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     week: ico(CAL + '<path d="M8.2 12.7l2.3 2.3-2.3 2.3M12.4 12.7l2.3 2.3-2.3 2.3"/>'),
     pick: ico(CAL),
     none: ico('<circle cx="12" cy="12" r="8.5"/><path d="M6 18L18 6"/>'),
+    end: ico('<path d="M6 21V4"/><path d="M6 4.5h11.5l-2.5 4 2.5 4H6"/>'),
     d: ico(REP),
     w: ico(CAL + txt('7', 18.2)),
     wd: ico(CAL + '<path d="M7.5 13.5h9M7.5 16.8h6"/>'),
@@ -411,12 +443,13 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       if (!d.length) return null;
       o.d = d;
     }
+    if (isKey(r.e) && r.e >= r.a) o.e = r.e;
     return o;
   }
   const dim = (y, m) => new Date(y, m + 1, 0).getDate();
   const monday = k => addDays(k, -((fromKey(k).getDay() + 6) % 7));
   function matches(r, k) {
-    if (k < r.a) return false;
+    if (k < r.a || (r.e && k > r.e)) return false;
     const A = fromKey(r.a), K = fromKey(k);
     if (r.u === 'd') return daysBetween(r.a, k) % r.n === 0;
     if (r.u === 'w') return r.d.includes(K.getDay()) && (daysBetween(monday(r.a), monday(k)) / 7) % r.n === 0;
@@ -424,10 +457,15 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     if (r.u === 'm') return sameDay && ((K.getFullYear() - A.getFullYear()) * 12 + K.getMonth() - A.getMonth()) % r.n === 0;
     return sameDay && K.getMonth() === A.getMonth() && (K.getFullYear() - A.getFullYear()) % r.n === 0;
   }
+  // Nächster Termin ab „from“; null, wenn die Wiederholung vorher endet
   function nextOcc(r, from) {
     let k = maxKey(from, r.a);
-    for (let i = 0; i < 4000; i++) { if (matches(r, k)) return k; k = addDays(k, 1); }
-    return from;
+    for (let i = 0; i < 4000; i++) {
+      if (r.e && k > r.e) return null;
+      if (matches(r, k)) return k;
+      k = addDays(k, 1);
+    }
+    return r.e ? null : from;
   }
   const isWorkdays = d => d.length === 5 && [1, 2, 3, 4, 5].every(x => d.includes(x));
   function presetOf(r) {
@@ -439,7 +477,11 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     }
     return 'c';
   }
-  function repeatLabel(r) {
+  const endText = k => { const d = fromKey(k); return d.getDate() + '. ' + MS[d.getMonth()] + yearSuffix(d); };
+  function repeatLabel(r, noEnd) {
+    return repeatBase(r) + (r.e && !noEnd ? ' · bis ' + endText(r.e) : '');
+  }
+  function repeatBase(r) {
     const n = r.n;
     if (r.u === 'd') return n === 1 ? 'täglich' : 'alle ' + n + ' Tage';
     if (r.u === 'm') return n === 1 ? 'monatlich' : 'alle ' + n + ' Monate';
@@ -485,7 +527,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   const eff = t => t.date || t.created;
   const sectionOf = (t, today) => (eff(t) > today ? eff(t) : today);
   // Sichtbar ist nur heute und morgen; Späteres taucht erst am Vortag auf (die gerade geplante Aufgabe bleibt stehen)
-  const visible = (t, today) => sectionOf(t, today) <= addDays(today, 1) || t.id === planId;
+  const visible = (t, today) => sectionOf(t, today) <= addDays(today, 1) || (t.id === planId && !planFromCal);
 
   /* ---------- Farben ---------- */
   const WHITE = [255, 255, 255], BLACK = [0, 0, 0];
@@ -755,6 +797,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     const { t, i } = lastDeleted;
     lastDeleted = null;
     flip(() => { state.tasks.splice(Math.min(i, state.tasks.length), 0, t); save(); render(); });
+    if (calSheet.classList.contains('open')) renderCal();
   }
 
   let editingId = null;
@@ -830,6 +873,19 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   });
 
   /* ---------- Gedrückt halten → Planen ---------- */
+  // Nach dem Gedrückthalten löst das Loslassen sonst einen Tipp auf der gerade
+  // aufgehenden Leiste aus: diesen einen Klick verschlucken
+  let eatClick = false, eatTimer;
+  const armClickEater = () => { eatClick = true; clearTimeout(eatTimer); eatTimer = setTimeout(() => { eatClick = false; }, 10000); };
+  const releaseEater = () => { if (eatClick) { clearTimeout(eatTimer); eatTimer = setTimeout(() => { eatClick = false; }, 350); } };
+  document.addEventListener('pointerup', releaseEater, true);
+  document.addEventListener('pointercancel', releaseEater, true);
+  document.addEventListener('click', e => {
+    if (!eatClick) return;
+    eatClick = false;
+    e.stopPropagation();
+    e.preventDefault();
+  }, true);
   let press = null;
   list.addEventListener('pointerdown', e => {
     if (drag || settling || editingId || press) return;
@@ -843,6 +899,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       if (!press) return;
       press.fired = true;
       li.classList.remove('pressing');
+      armClickEater();
       openPlan(press.id);
     }, 480);
   });
@@ -974,8 +1031,10 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       state.tasks = state.tasks.filter(t => {
         if (!t.done) return true;
         if (!t.repeat) return false;
+        const next = nextOcc(t.repeat, maxKey(today, addDays(eff(t), 1)));
+        if (!next) return false;  // Wiederholung ist zu Ende
         t.done = false;
-        t.date = nextOcc(t.repeat, maxKey(today, addDays(eff(t), 1)));
+        t.date = next;
         return true;
       });
       state.day = today;
@@ -1013,7 +1072,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   addEventListener('pageshow', tick);
 
   /* ---------- Leisten von unten (Farbe, Planen) ---------- */
-  let openedAt = 0, planId = null, planStart = null, planBefore = null;
+  let openedAt = 0, planId = null, planStart = null, planBefore = null, planFromCal = false;
   // Die Abdunkelung ist nur da, solange ein Menü offen ist: iOS färbt die Statusleiste
   // nach festen Elementen am oberen Rand, sonst nach dem Seitenhintergrund
   let scrimTimer;
@@ -1029,6 +1088,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     openedAt = performance.now();
   }
   function closeSheets() {
+    if (planFromCal && plan.classList.contains('open')) return closePlanToCal();
     const id = planId;
     if (!askEl.hidden) hideAsk();
     for (const x of [colorSheet, plan, calSheet]) { x.classList.remove('open'); x.inert = true; }
@@ -1099,6 +1159,11 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       row('data-r="none"', 'Nie', IC.none) + row('data-r="d"', 'Täglich', IC.d) + row('data-r="w"', 'Wöchentlich', IC.w) +
       row('data-r="wd"', 'Wochentage', IC.wd) + row('data-r="m"', 'Monatlich', IC.m) + row('data-r="y"', 'Jährlich', IC.y) +
       row('data-r="c"', 'Benutzerdefiniert', IC.c, CHEV) +
+      '<div class="endwrap" id="endWrap">' +
+        '<label class="row" id="endRow"><span class="ico">' + IC.end + '</span><span class="lbl">Wiederholen bis<small id="endSub"></small></span><span class="hint" id="endHint"></span>' +
+        '<input type="date" id="endDate" aria-label="Wiederholen bis"></label>' +
+        '<button type="button" class="endclear" id="endClear" aria-label="Ende entfernen, für immer wiederholen" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+      '</div>' +
     '</div>' +
     '<div id="repCustom" hidden>' +
       '<button type="button" class="back" id="repBack">' + BACK + 'Wiederholen</button>' +
@@ -1115,17 +1180,42 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 
   const dueKeys = today => ({ today, tomorrow: addDays(today, 1), week: addDays(today, ((8 - fromKey(today).getDay()) % 7) || 7) });
 
-  function openPlan(id) {
+  // Aus dem Kalender geöffnet: die Leiste legt sich über den Kalender, „Fertig“ führt dorthin zurück
+  function closePlanToCal() {
+    if (!askEl.hidden) hideAsk();
+    plan.classList.remove('open');
+    plan.inert = true;
+    planId = null;
+    planFromCal = false;
+    calSheet.classList.remove('under');
+    calSheet.inert = false;
+    flip(() => render());
+    renderCal();
+    setTimeout(() => { if (!plan.classList.contains('open')) plan.classList.remove('over'); }, 450);
+  }
+  function openPlan(id, fromCal = false) {
     const t = find(id);
     if (!t || (planId === id && plan.classList.contains('open'))) return;
     if (editingId) return;
     planId = id;
+    planFromCal = fromCal;
+    $('planTitle').textContent = t.text;
+    $('planTitle').hidden = !fromCal;
     planBefore = { date: t.date, repeat: t.repeat ? JSON.parse(JSON.stringify(t.repeat)) : undefined };
     planStart = maxKey(eff(t), dayKey());
     plan.setAttribute('aria-label', 'Planen: ' + t.text);
-    showTab(false);
+    showTab(fromCal && !!t.repeat);
     showCustom(false);
     syncPlan();
+    if (fromCal) {
+      calSheet.inert = true;
+      calSheet.classList.add('under');
+      plan.classList.add('over', 'open');
+      plan.inert = false;
+      hideToast();
+      openedAt = performance.now();
+      return;
+    }
     openSheet(plan);
     const li = els.get(id);
     if (li) {
@@ -1155,6 +1245,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     save();
     flip(() => render());
     syncPlan();
+    if (planFromCal) renderCal();
   }
 
   function setDate(k, confirmed) {
@@ -1167,6 +1258,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       r = Object.assign({}, t.repeat, { a: k });
       if (presetOf(t.repeat) === 'w') r.d = [fromKey(k).getDay()];
       d = nextOcc(r, k);
+      if (!d) { delete r.e; d = nextOcc(r, k); }
     }
     // Tag liegt hinter morgen und ist damit verborgen: erst zeigen, was dort schon steht
     if (!confirmed && d !== eff(t) && d > addDays(today, 1)) {
@@ -1226,13 +1318,48 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     plan.inert = false;
     if (ok && yes) yes(); else syncPlan();
   }
+  /* ---------- Wiederholen bis … ---------- */
+  const endIn = $('endDate');
+  function setEnd(k) {
+    const t = find(planId);
+    if (!t || !t.repeat) return;
+    const r = Object.assign({}, t.repeat), min = maxKey(eff(t), dayKey());
+    if (isKey(k)) r.e = k < min ? min : k; else delete r.e;
+    t.repeat = r;
+    commit();
+  }
+  endIn.addEventListener('change', () => setEnd(endIn.value));
+  endIn.addEventListener('click', () => { try { endIn.showPicker(); } catch (_) {} });
+  $('endClear').addEventListener('click', () => setEnd(''));
+
+  /* ---------- Löschen aus der Leiste (auch für verborgene Tage) ---------- */
+  $('planDel').addEventListener('click', () => {
+    const i = indexOf(planId);
+    if (i < 0) return;
+    planId = null;
+    closeSheets();
+    const [t] = state.tasks.splice(i, 1);
+    lastDeleted = { t, i };
+    save();
+    flip(() => render());
+    if (calSheet.classList.contains('open')) renderCal();
+    toast('Aufgabe gelöscht', 'Rückgängig', undo);
+  });
+
   $('askNo').addEventListener('click', () => closeAsk(false));
   $('askYes').addEventListener('click', () => closeAsk(true));
 
   function applyRepeat(r) {
     const t = find(planId);
     if (!t) return;
-    if (r) { r.a = planStart; t.repeat = r; t.date = nextOcc(r, planStart); }
+    if (r) {
+      if (t.repeat && t.repeat.e && !r.e) r.e = t.repeat.e;
+      r.a = planStart;
+      let d = nextOcc(r, planStart);
+      if (!d) { delete r.e; d = nextOcc(r, planStart); }
+      t.repeat = r;
+      t.date = d;
+    }
     else { delete t.repeat; t.date = planStart; }
     commit();
   }
@@ -1314,13 +1441,13 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       m: 'am ' + base.getDate() + '.',
       y: base.getDate() + '. ' + MS[base.getMonth()]
     };
-    $('repList').querySelectorAll('.row').forEach(b => {
+    $('repList').querySelectorAll('.row[data-r]').forEach(b => {
       const x = b.dataset.r;
       b.setAttribute('aria-checked', String(x === p));
       const h = b.querySelector('.hint');
       if (x !== 'c') { h.textContent = hints[x]; return; }
       h.replaceChildren();
-      if (p === 'c') { const sp = document.createElement('span'); sp.textContent = repeatLabel(r); h.append(sp); }
+      if (p === 'c') { const sp = document.createElement('span'); sp.textContent = repeatLabel(r, true); h.append(sp); }
       h.insertAdjacentHTML('beforeend', CHEV);
     });
 
@@ -1332,6 +1459,18 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       $('wdRow').hidden = r.u !== 'w';
       $('wdRow').querySelectorAll('.wd').forEach(b => b.setAttribute('aria-pressed', String(r.u === 'w' && r.d.includes(+b.dataset.d))));
       $('repNote').textContent = 'Als Nächstes: ' + whenText(k);
+    }
+    $('endWrap').hidden = !r;
+    if (r) {
+      const hint = $('endHint');
+      hint.replaceChildren();
+      hint.textContent = 'für immer';
+      hint.insertAdjacentHTML('beforeend', CHEV);
+      $('endSub').textContent = r.e ? shortDate(r.e) : '';
+      $('endWrap').classList.toggle('set', !!r.e);
+      $('endClear').hidden = !r.e;
+      endIn.min = maxKey(eff(t), today);
+      endIn.value = r.e || '';
     }
   }
 
@@ -1367,6 +1506,13 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   $('paint').addEventListener('click', () => openSheet(colorSheet));
 
   /* ---------- Kalender: nachsehen, was an einem Tag ansteht, und direkt eintragen ---------- */
+  // Schichten bekommen im Kalender einen eigenen Farbpunkt
+  const SHIFTS = {
+    f: { name: 'Frühschicht', re: /fr(ü|ue)h\s*-?\s*schicht/i },
+    s: { name: 'Spätschicht', re: /sp(ä|ae)t\s*-?\s*schicht/i },
+    n: { name: 'Nachtschicht', re: /nacht\s*-?\s*schicht/i }
+  };
+  const shiftOf = text => Object.keys(SHIFTS).find(c => SHIFTS[c].re.test(text)) || null;
   let calMonth = null, calSel = null, calFresh = null;
   // Was an Tag k ansteht: fest geplante Aufgaben und Wiederholungen, die auf den Tag fallen
   function tasksOn(k) {
@@ -1397,13 +1543,19 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       b.setAttribute('aria-pressed', String(k === calSel));
       const sp = document.createElement('span');
       sp.textContent = d;
-      const open = tasksOn(k).filter(x => !x.done);
-      b.setAttribute('aria-label', longDate(k) + (open.length ? ', ' + open.length + (open.length === 1 ? ' Aufgabe' : ' Aufgaben') : ''));
+      const open = tasksOn(k).filter(x => !x.done), kinds = new Set(open.map(x => shiftOf(x.t.text) || '')), names = [];
       if (open.length) {
-        const dot = document.createElement('i');
-        if (open.every(x => x.again)) dot.className = 'rep';
-        sp.append(dot);
+        const dots = document.createElement('b');
+        dots.className = 'dots';
+        for (const c of ['', 'f', 's', 'n']) {
+          if (!kinds.has(c)) continue;
+          const i = document.createElement('i');
+          if (c) { i.className = c; names.push(SHIFTS[c].name); }
+          dots.append(i);
+        }
+        sp.append(dots);
       }
+      b.setAttribute('aria-label', longDate(k) + (open.length ? ', ' + open.length + (open.length === 1 ? ' Aufgabe' : ' Aufgaben') : '') + (names.length ? ', ' + names.join(', ') : ''));
       b.append(sp);
       grid.append(b);
     }
@@ -1421,8 +1573,11 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     }
     for (const x of list) {
       const li = document.createElement('li');
+      li.dataset.id = x.t.id;
       if (x.done) li.classList.add('done');
       if (x.t.id === calFresh) li.classList.add('new');
+      const sh = shiftOf(x.t.text);
+      if (sh) li.classList.add(sh);
       li.textContent = x.t.text;
       if (x.t.repeat && !x.done) {
         const r = document.createElement('span');
@@ -1473,6 +1628,41 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     renderCal();
     calNew.value = '';
     calNew.focus({ preventScroll: true });
+  });
+  // Aufgabe im Kalender gedrückt halten → bearbeiten (Datum, Wiederholung, Ende, Löschen)
+  const calList = $('calList');
+  let calPress = null;
+  const endCalPress = () => {
+    if (!calPress) return;
+    clearTimeout(calPress.timer);
+    calPress.li.classList.remove('pressing');
+    calPress = null;
+  };
+  calList.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const li = e.target.closest('li[data-id]');
+    if (!li) return;
+    endCalPress();
+    li.classList.add('pressing');
+    calPress = { li, x: e.clientX, y: e.clientY };
+    calPress.timer = setTimeout(() => {
+      const id = li.dataset.id;
+      endCalPress();
+      armClickEater();
+      openPlan(id, true);
+    }, 480);
+  });
+  calList.addEventListener('pointermove', e => {
+    if (calPress && Math.hypot(e.clientX - calPress.x, e.clientY - calPress.y) > 10) endCalPress();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => calList.addEventListener(t, endCalPress));
+  calSheet.addEventListener('scroll', endCalPress, { passive: true });
+  calList.addEventListener('contextmenu', e => {
+    const li = e.target.closest('li[data-id]');
+    if (!li) return;
+    e.preventDefault();
+    endCalPress();
+    openPlan(li.dataset.id, true);
   });
   calNew.addEventListener('focus', () => setTimeout(placeDock, 60));
   calNew.addEventListener('blur', () => setTimeout(placeDock, 60));
