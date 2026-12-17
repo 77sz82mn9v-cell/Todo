@@ -193,20 +193,21 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 
 .sheet.plan.open{transition:transform .45s var(--ease),visibility 0s,var(--tc),filter .2s}
 .plan.asking{filter:brightness(.72)}
-.ask{position:fixed;left:50%;top:50%;z-index:25;width:min(340px,calc(100% - 48px));max-height:calc(100dvh - 48px);overflow-y:auto;box-sizing:border-box;
+.ask{position:fixed;left:50%;top:50%;z-index:25;display:flex;flex-direction:column;width:min(340px,calc(100% - 48px));max-height:calc(100dvh - 48px);overflow:hidden;box-sizing:border-box;
   padding:22px 20px 16px;border-radius:26px;background:var(--surface);color:var(--ink);
   box-shadow:0 24px 60px var(--sh2),0 2px 8px var(--sh1);opacity:0;transform:translate(-50%,-50%) scale(.94);
   transition:opacity .18s,transform .26s cubic-bezier(.2,.9,.3,1.15)}
 .ask.open{opacity:1;transform:translate(-50%,-50%)}
 .ask .eyebrow{margin:0;color:var(--muted);font:600 14px/1.3 var(--round)}
 .ask h3{margin:3px 0 14px;font:700 22px/1.2 var(--round);letter-spacing:-.01em}
-.ask ul{list-style:none;margin:0 0 14px;padding:6px 14px;border-radius:16px;background:var(--band)}
+.ask .eyebrow,.ask h3,.ask .q,.ask .btns{flex:none}
+.ask .alist{flex:0 1 auto;min-height:72px;display:flex;margin:0 0 14px;border-radius:16px;background:var(--band);overflow:hidden}
+.ask ul{flex:1;min-height:0;list-style:none;margin:0;padding:6px 14px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ask ul.below{-webkit-mask-image:linear-gradient(#000 calc(100% - 44px),transparent);mask-image:linear-gradient(#000 calc(100% - 44px),transparent)}
 .ask li{position:relative;padding:7px 0 7px 18px;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
 .ask li::before{content:"";position:absolute;left:2px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 .ask li .r{display:block;margin-top:1px;color:var(--muted);font-size:14px}
 .ask li .w{display:block;margin-top:2px;color:var(--ink);font:600 14px/1.3 var(--round)}
-.ask li.more{color:var(--muted);font-size:15px}
-.ask li.more::before{display:none}
 .ask .q{margin:0 0 16px;color:var(--muted);font-size:16px}
 .ask .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ask .btns button{min-height:50px;border:0;border-radius:16px;font:650 16px/1 var(--round);cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -364,9 +365,9 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   <button type="button" class="pdel" id="planDel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-12M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7"/></svg>Aufgabe löschen</button>
 </section>
 <div class="ask" id="ask" role="alertdialog" aria-modal="true" aria-labelledby="askDay" aria-describedby="askQ" hidden>
-  <p class="eyebrow">Schon geplant</p>
+  <p class="eyebrow" id="askEye">Schon geplant</p>
   <h3 id="askDay"></h3>
-  <ul id="askList"></ul>
+  <div class="alist"><ul id="askList"></ul></div>
   <p class="q" id="askQ">Trotzdem an diesem Tag eintragen?</p>
   <div class="btns"><button type="button" id="askNo">Anderer Tag</button><button type="button" id="askYes">Eintragen</button></div>
 </div>
@@ -1358,7 +1359,8 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     const ul = $('askList');
     ul.replaceChildren();
     const span = (cls, text) => { const sp = document.createElement('span'); sp.className = cls; sp.textContent = text; return sp; };
-    groups.slice(0, 5).forEach(({ x, days: d, open }) => {
+    $('askEye').textContent = 'Schon geplant' + (groups.length > 1 ? ' · ' + groups.length + ' Aufgaben' : '');
+    groups.forEach(({ x, days: d, open }) => {
       const li = document.createElement('li');
       li.textContent = x.text;
       const sh = shiftOf(x.text);
@@ -1368,12 +1370,8 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
         : (open ? 'an mehreren Tagen' : 'an ' + d.length + ' Tagen') + ', ab ' + endText(d[0])));
       ul.append(li);
     });
-    if (groups.length > 5) {
-      const li = document.createElement('li');
-      li.className = 'more';
-      li.textContent = 'und ' + (groups.length - 5) + ' weitere';
-      ul.append(li);
-    }
+    ul.scrollTop = 0;
+    requestAnimationFrame(fadeList);
     plan.inert = true;
     plan.classList.add('asking');
     clearTimeout(askTimer);
@@ -1382,6 +1380,12 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     askEl.classList.add('open');
     $('askYes').focus({ preventScroll: true });
   }
+  // Unten ausblenden, solange noch mehr kommt: zeigt, dass man scrollen kann
+  function fadeList() {
+    const ul = $('askList');
+    ul.classList.toggle('below', ul.scrollTop + ul.clientHeight < ul.scrollHeight - 4);
+  }
+  $('askList').addEventListener('scroll', fadeList, { passive: true });
   function hideAsk() {
     askYes = null;
     askEl.classList.remove('open');
