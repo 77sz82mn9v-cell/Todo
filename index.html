@@ -1272,25 +1272,49 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   }
 
   /* ---------- Überschneidungen an Tagen, die man noch nicht sieht ---------- */
-  // Ab übermorgen (heute und morgen stehen ja sichtbar in der Liste), zwei Jahre voraus
-  const AHEAD = 730;
-  function occDays(date, r, from, to) {
+  // Ab übermorgen (heute und morgen stehen ja sichtbar in der Liste) und zwölf Jahre voraus:
+  // so weit, dass auch ein jährlicher Termin auf jeden Wochentag einmal gefallen ist
+  const AHEAD = 4383;
+  // Alle Termine zwischen from und to, Schritt für Schritt statt Tag für Tag
+  function occList(start, r, from, to) {
     const out = [];
-    if (!r) { if (date >= from && date <= to) out.push(date); return out; }
-    for (let k = maxKey(date, from); k <= to; k = addDays(k, 1)) {
-      if (r.e && k > r.e) break;
-      if (k === date || (k > date && matches(r, k))) out.push(k);
+    if (start >= from && start <= to && !(r && r.e && start > r.e)) out.push(start);
+    if (!r) return out;
+    const end = r.e && r.e < to ? r.e : to, lo = maxKey(maxKey(from, addDays(start, 1)), r.a);
+    if (lo > end) return out;
+    if (r.u === 'd' || r.u === 'w') {
+      const unit = r.u === 'd' ? r.n : 7 * r.n, base = r.u === 'd' ? r.a : monday(r.a);
+      const offs = r.u === 'd' ? [0] : r.d.map(d => (d + 6) % 7).sort((a, b) => a - b);
+      const D = fromKey(base);
+      D.setDate(D.getDate() + Math.max(0, Math.floor(daysBetween(base, lo) / unit)) * unit);
+      for (;;) {
+        const wk = dayKey(D);
+        if (wk > end) break;
+        for (const o of offs) {
+          const k = o ? addDays(wk, o) : wk;
+          if (k >= lo && k <= end) out.push(k);
+        }
+        D.setDate(D.getDate() + unit);
+      }
+    } else {
+      const A = fromKey(r.a), step = r.u === 'y' ? 12 * r.n : r.n;
+      for (let i = 0; ; i += step) {
+        const y = A.getFullYear() + Math.floor((A.getMonth() + i) / 12), m = (A.getMonth() + i) % 12;
+        const k = dayKey(new Date(y, m, Math.min(A.getDate(), dim(y, m))));
+        if (k > end) break;
+        if (k >= lo) out.push(k);
+      }
     }
     return out;
   }
   // Andere offene Aufgaben (auch Wiederholungen), die auf einen Termin dieses Plans fallen
   function clashes(id, date, r) {
-    const today = dayKey(), res = new Map();
-    const mine = occDays(date, r, addDays(today, 2), addDays(today, AHEAD));
-    if (!mine.length) return res;
+    const today = dayKey(), from = addDays(today, 2), to = addDays(today, AHEAD), res = new Map();
+    const mine = new Set(occList(date, r, from, to));
+    if (!mine.size) return res;
     for (const x of state.tasks) {
-      if (x.id === id) continue;
-      const e = eff(x), days = mine.filter(k => (k === e && !x.done) || (x.repeat && k > e && matches(x.repeat, k)));
+      if (x.id === id || (x.done && !x.repeat)) continue;
+      const e = eff(x), days = occList(e, x.repeat || null, from, to).filter(k => mine.has(k) && (k !== e || !x.done));
       if (days.length) res.set(x.id, days);
     }
     return res;
