@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>To-do-Liste</title>
-<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Aufgaben für morgen stehen in einer eigenen Leiste darunter, spätere tauchen erst am Vortag auf, und wer etwas auf einen Tag legt, an dem schon etwas steht (auch durch Wiederholungen), bekommt eine einzige Rückfrage mit allen Überschneidungen; ein Monatskalender zeigt, was an welchem Tag ansteht (Früh-, Spät- und Nachtschicht mit gelbem, rotem und schwarzem Punkt), man kann dort direkt Aufgaben für einen Tag eintragen und sie per Gedrückthalten bearbeiten, löschen oder eine Wiederholung mit Enddatum versehen; Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
+<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Aufgaben für morgen stehen in einer eigenen Leiste darunter, spätere tauchen erst am Vortag auf, und wer etwas auf einen Tag legt, an dem schon etwas steht (auch durch Wiederholungen), bekommt eine einzige Rückfrage mit allen Überschneidungen im laufenden Jahr, zum Jahreswechsel zeigt die App einmal, was sich im neuen Jahr überschneidet; ein Monatskalender zeigt, was an welchem Tag ansteht (Früh-, Spät- und Nachtschicht mit gelbem, rotem und schwarzem Punkt), man kann dort direkt Aufgaben für einen Tag eintragen und sie per Gedrückthalten bearbeiten, löschen oder eine Wiederholung mit Enddatum versehen; Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
 <meta name="theme-color" content="#dcd3ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -514,6 +514,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       tasks,
       color: s && /^#[0-9a-f]{6}$/i.test(s.color || '') ? s.color.toLowerCase() : (dark ? '#1e2638' : '#dcd3ff'),
       day: s && isKey(s.day) ? s.day : dayKey(),
+      year: s && Number.isInteger(s.year) ? s.year : null,
       tip: !!(s && s.tip)
     };
   }
@@ -1046,22 +1047,28 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     if (initial) apply(); else flip(apply);
     return state.tasks.filter(t => !t.done && eff(t) < today).length;
   }
+  let laterToast = 0;
   function carriedToast(n) {
+    // Nicht über den Hinweis zum neuen Jahr legen: danach zeigen
+    if (n && !askEl.hidden) { laterToast = n; return; }
     if (n) toast(n === 1 ? '1 offene Aufgabe in den neuen Tag übernommen' : n + ' offene Aufgaben in den neuen Tag übernommen');
   }
 
   let shownDay = '', midnightTimer;
   function tick() {
     const today = dayKey();
+    let carried = 0;
     if (today !== shownDay) {
       shownDay = today;
       renderDate();
-      carriedToast(rollover(false));
+      carried = rollover(false);
       render(false);
       if (planId) syncPlan();
       if (calSheet.classList.contains('open')) { if (calSel < today) calSel = today; renderCal(); }
     }
     scheduleMidnight();
+    newYearCheck();
+    carriedToast(carried);
   }
   function scheduleMidnight() {
     clearTimeout(midnightTimer);
@@ -1273,9 +1280,9 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   }
 
   /* ---------- Überschneidungen an Tagen, die man noch nicht sieht ---------- */
-  // Ab übermorgen (heute und morgen stehen ja sichtbar in der Liste) und zwölf Jahre voraus:
-  // so weit, dass auch ein jährlicher Termin auf jeden Wochentag einmal gefallen ist
-  const AHEAD = 4383;
+  // Ab übermorgen (heute und morgen stehen ja sichtbar in der Liste) bis Ende des laufenden Jahres;
+  // was in späteren Jahren aufeinandertrifft, zeigt der Hinweis zum neuen Jahr
+  const yearEnd = k => k.slice(0, 4) + '-12-31';
   // Alle Termine zwischen from und to, Schritt für Schritt statt Tag für Tag
   function occList(start, r, from, to) {
     const out = [];
@@ -1310,9 +1317,12 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   }
   // Andere offene Aufgaben (auch Wiederholungen), die auf einen Termin dieses Plans fallen
   function clashes(id, date, r) {
-    const today = dayKey(), from = addDays(today, 2), to = addDays(today, AHEAD), res = new Map();
-    const mine = new Set(occList(date, r, from, to));
+    const today = dayKey(), from = addDays(today, 2), end = yearEnd(today), res = new Map();
+    const mine = new Set(occList(date, r, from, end));
+    // Ein gezielt gewählter Tag wird immer geprüft, auch in einem späteren Jahr
+    if (date >= from) mine.add(date);
     if (!mine.size) return res;
+    const to = maxKey(end, date);
     for (const x of state.tasks) {
       if (x.id === id || (x.done && !x.repeat)) continue;
       const e = eff(x), days = occList(e, x.repeat || null, from, to).filter(k => mine.has(k) && (k !== e || !x.done));
@@ -1323,7 +1333,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   // Nur was durch die Änderung neu dazukommt: Bekanntes wird nicht noch einmal gefragt
   function newClashes(t, date, r) {
     const b = checkBase && checkBase.id === t.id ? checkBase : { date: eff(t), repeat: t.repeat };
-    const before = clashes(t.id, b.date, b.repeat || null), to = addDays(dayKey(), AHEAD), out = [];
+    const before = clashes(t.id, b.date, b.repeat || null), to = yearEnd(dayKey()), out = [];
     for (const [id, days] of clashes(t.id, date, r)) {
       const old = new Set(before.get(id) || []), fresh = days.filter(k => !old.has(k)), x = find(id);
       if (!fresh.length) continue;
@@ -1356,29 +1366,99 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     $('askDay').textContent = one ? longDate(groups[0].days[0]) : 'An mehreren Tagen';
     $('askQ').textContent = one && !opts.repeat ? 'Trotzdem an diesem Tag eintragen?' : 'Trotzdem so eintragen?';
     $('askNo').textContent = opts.no || 'Anderer Tag';
+    $('askYes').textContent = 'Eintragen';
+    $('askEye').textContent = 'Schon geplant' + (groups.length > 1 ? ' · ' + groups.length + ' Aufgaben' : '');
+    askMode = 'plan';
+    fillAsk(groups.map(({ x, days: d, open }) => ({
+      text: x.text, shift: shiftOf(x.text), r: x.repeat ? '↻ ' + repeatLabel(x.repeat) : '',
+      w: one ? '' : d.length === 1 ? 'am ' + shortDate(d[0]) : (open ? 'an mehreren Tagen' : 'an ' + d.length + ' Tagen') + ', ab ' + endText(d[0])
+    })));
+    plan.inert = true;
+    plan.classList.add('asking');
+    showAskEl();
+  }
+  function fillAsk(items) {
     const ul = $('askList');
     ul.replaceChildren();
     const span = (cls, text) => { const sp = document.createElement('span'); sp.className = cls; sp.textContent = text; return sp; };
-    $('askEye').textContent = 'Schon geplant' + (groups.length > 1 ? ' · ' + groups.length + ' Aufgaben' : '');
-    groups.forEach(({ x, days: d, open }) => {
+    for (const it of items) {
       const li = document.createElement('li');
-      li.textContent = x.text;
-      const sh = shiftOf(x.text);
-      if (sh) li.classList.add(sh);
-      if (x.repeat) li.append(span('r', '↻ ' + repeatLabel(x.repeat)));
-      if (!one) li.append(span('w', d.length === 1 ? 'am ' + shortDate(d[0])
-        : (open ? 'an mehreren Tagen' : 'an ' + d.length + ' Tagen') + ', ab ' + endText(d[0])));
+      li.textContent = it.text;
+      if (it.shift) li.classList.add(it.shift);
+      if (it.r) li.append(span('r', it.r));
+      if (it.w) li.append(span('w', it.w));
       ul.append(li);
-    });
+    }
     ul.scrollTop = 0;
     requestAnimationFrame(fadeList);
-    plan.inert = true;
-    plan.classList.add('asking');
+  }
+  function showAskEl() {
     clearTimeout(askTimer);
     askEl.hidden = false;
     void askEl.offsetWidth;
     askEl.classList.add('open');
     $('askYes').focus({ preventScroll: true });
+  }
+
+  /* ---------- Neues Jahr: was sich dieses Jahr überschneidet ---------- */
+  let askMode = 'plan', yearFirst = null;
+  // Paare von Aufgaben, die in Jahr y auf denselben Tag fallen (mindestens eine wiederholt sich;
+  // zwei feste Tage wurden schon beim Eintragen gefragt)
+  function yearClashes(y) {
+    const from = maxKey(addDays(dayKey(), 2), y + '-01-01'), to = y + '-12-31', byDay = new Map(), pairs = new Map();
+    for (const x of state.tasks) {
+      if (x.done && !x.repeat) continue;
+      const e = eff(x);
+      for (const k of occList(e, x.repeat || null, from, to)) {
+        if (k === e && x.done) continue;
+        if (!byDay.has(k)) byDay.set(k, []);
+        byDay.get(k).push(x);
+      }
+    }
+    for (const k of [...byDay.keys()].sort()) {
+      const xs = byDay.get(k);
+      for (let i = 0; i < xs.length; i++) for (let j = i + 1; j < xs.length; j++) {
+        const a = xs[i], b = xs[j];
+        if (!a.repeat && !b.repeat) continue;
+        const key = a.id + '|' + b.id;
+        if (!pairs.has(key)) pairs.set(key, { a, b, days: [] });
+        pairs.get(key).days.push(k);
+      }
+    }
+    return [...pairs.values()].sort((p, q) => q.days.length - p.days.length || (p.days[0] < q.days[0] ? -1 : 1));
+  }
+  function showYear(y, pairs) {
+    askMode = 'year';
+    askYes = null;
+    yearFirst = pairs.reduce((m, p) => (p.days[0] < m ? p.days[0] : m), pairs[0].days[0]);
+    $('askEye').textContent = 'Neues Jahr · ' + (pairs.length === 1 ? '1 Überschneidung' : pairs.length + ' Überschneidungen');
+    $('askDay').textContent = 'Überschneidungen ' + y;
+    $('askQ').textContent = 'Diese Aufgaben fallen ' + y + ' auf denselben Tag.';
+    $('askNo').textContent = 'Kalender';
+    $('askYes').textContent = 'Alles klar';
+    fillAsk(pairs.map(({ a, b, days: d }) => ({
+      text: a.text + ' + ' + b.text, shift: shiftOf(a.text) || shiftOf(b.text),
+      w: d.length === 1 ? 'am ' + shortDate(d[0]) : 'an ' + d.length + ' Tagen, ab ' + endText(d[0])
+    })));
+    hideToast();
+    clearTimeout(scrimTimer);
+    scrim.hidden = false;
+    void scrim.offsetWidth;
+    scrim.classList.add('open');
+    openedAt = performance.now();
+    showAskEl();
+  }
+  function newYearCheck() {
+    const y = +dayKey().slice(0, 4);
+    if (state.year === y) return;
+    // Beim allerersten Start nichts nachholen, nur merken
+    if (state.year === null || state.year > y) { state.year = y; save(); return; }
+    // Nicht dazwischenfunken: beim nächsten Mal zeigen
+    if (!askEl.hidden || scrim.classList.contains('open') || editingId || drag) return;
+    state.year = y;
+    save();
+    const pairs = yearClashes(y);
+    if (pairs.length) showYear(y, pairs);
   }
   // Unten ausblenden, solange noch mehr kommt: zeigt, dass man scrollen kann
   function fadeList() {
@@ -1397,6 +1477,21 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     if (askEl.hidden || !askEl.classList.contains('open')) return;
     const yes = askYes;
     hideAsk();
+    if (askMode === 'year') {
+      askMode = 'plan';
+      if (![colorSheet, plan, calSheet].some(x => x.classList.contains('open'))) {
+        scrim.classList.remove('open');
+        clearTimeout(scrimTimer);
+        scrimTimer = setTimeout(() => { if (!scrim.classList.contains('open')) scrim.hidden = true; }, 320);
+      }
+      if (ok === 'cal') openCal(yearFirst);
+      else if (laterToast) {
+        const n = laterToast;
+        setTimeout(() => { if (!scrim.classList.contains('open')) carriedToast(n); }, 350);
+      }
+      laterToast = 0;
+      return;
+    }
     plan.inert = false;
     if (ok && yes) yes(); else syncPlan();
   }
@@ -1427,7 +1522,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     toast('Aufgabe gelöscht', 'Rückgängig', undo);
   });
 
-  $('askNo').addEventListener('click', () => closeAsk(false));
+  $('askNo').addEventListener('click', () => closeAsk(askMode === 'year' ? 'cal' : false));
   $('askYes').addEventListener('click', () => closeAsk(true));
 
   function planRepeat(t, r) {
@@ -1679,10 +1774,10 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     }
     calFresh = null;
   }
-  function openCal() {
-    const now = fromKey(dayKey());
-    calSel = dayKey();
-    calMonth = { y: now.getFullYear(), m: now.getMonth() };
+  function openCal(k) {
+    calSel = isKey(k) && k > dayKey() ? k : dayKey();
+    const d = fromKey(calSel);
+    calMonth = { y: d.getFullYear(), m: d.getMonth() };
     calNew.value = '';
     renderCal();
     openSheet(calSheet);
@@ -1800,6 +1895,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   render(false);
   scheduleMidnight();
   if (carried) setTimeout(() => carriedToast(carried), 500);
+  setTimeout(newYearCheck, 700);
   requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('preload')));
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
