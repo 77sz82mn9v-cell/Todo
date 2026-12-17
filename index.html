@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>To-do-Liste</title>
-<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Aufgaben für morgen stehen in einer eigenen Leiste darunter, spätere tauchen erst am Vortag auf; Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
+<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Aufgaben für morgen stehen in einer eigenen Leiste darunter, spätere tauchen erst am Vortag auf; ein Monatskalender zeigt, was an welchem Tag ansteht, und man kann dort direkt Aufgaben für einen Tag eintragen; Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
 <meta name="theme-color" content="#dcd3ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -213,6 +213,42 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 .ask .btns button:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
 #askNo{background:var(--band);color:var(--ink)}
 #askYes{background:var(--accent);color:var(--on-accent)}
+.tools{display:flex;gap:10px;flex:none}
+.chead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px}
+.chead h2{margin:0}
+.mnav{display:flex;gap:8px}
+.mnav button{width:40px;height:40px;border:0;border-radius:50%;background:var(--band);color:var(--ink);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .18s var(--ease)}
+.mnav button:disabled{opacity:.3;cursor:default}
+.mnav button:not(:disabled):active{transform:scale(.92)}
+.wk,.cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.wk{padding:6px 0 4px;color:var(--muted);font:600 13px/1 var(--round);text-align:center}
+.cd{height:48px;padding:0;border:0;background:none;color:var(--ink);font:600 17px/1 var(--round);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cd span{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;transition:background-color .2s,color .2s,box-shadow .2s}
+.cd.today span{color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.cd[aria-pressed="true"] span{background:var(--accent);color:var(--on-accent);box-shadow:none}
+.cd.past{color:var(--muted);opacity:.4;cursor:default}
+.cd i{position:absolute;left:50%;bottom:5px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent)}
+.cd i.rep{background:none;box-shadow:inset 0 0 0 1.5px var(--muted)}
+.cd[aria-pressed="true"] i{background:var(--on-accent);box-shadow:none}
+.cd:focus-visible{outline:none}
+.cd:focus-visible span{box-shadow:0 0 0 3px var(--ring)}
+.cday{margin:12px 0 18px;padding:14px 16px 14px;border-radius:18px;background:var(--band)}
+.cday .dh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:4px}
+.cday h3{margin:0;font:700 17px/1.3 var(--round)}
+.cday small{color:var(--muted);font:600 14px/1 var(--round);white-space:nowrap}
+.cday ul{list-style:none;margin:0 0 10px;padding:0}
+.cday li{position:relative;padding:7px 0 7px 18px;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.cday li::before{content:"";position:absolute;left:2px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.cday li .r{display:block;color:var(--muted);font-size:14px}
+.cday li.done{color:var(--muted);text-decoration:line-through}
+.cday li.none{padding-left:0;color:var(--muted)}
+.cday li.none::before{display:none}
+.cday li.new{animation:enter .42s var(--ease)}
+.cadd{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:box-shadow .25s}
+.cadd:focus-within{box-shadow:0 0 0 3px var(--ring)}
+.cadd input{flex:1;min-width:0;height:42px;border:0;outline:0;background:none;color:var(--ink);font:400 16px/1.2 var(--sans);padding:0;-webkit-appearance:none;appearance:none;border-radius:0}
+.cadd input::placeholder{color:var(--muted);opacity:1}
+.cadd .plus{width:42px;height:42px;border-radius:12px}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;transition-duration:1ms!important;transition-delay:0s!important}
 }
@@ -224,9 +260,12 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     <h1 id="today"><span id="wd"></span> <span id="dt"></span></h1>
     <div class="bar">
       <p id="meta" aria-live="polite"></p>
+      <div class="tools">
+      <button class="paint" id="calBtn" type="button" aria-label="Kalender öffnen" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><circle cx="8.5" cy="14.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="14.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="14.2" r="1.1" fill="currentColor" stroke="none"/></svg></button>
       <button class="paint" id="paint" type="button" aria-label="Hintergrundfarbe ändern" aria-haspopup="dialog">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7h2a4.5 4.5 0 0 0 4.5-4.5C21 6.6 17 3 12 3z"/><circle cx="7.6" cy="11.2" r="1.25" fill="currentColor" stroke="none"/><circle cx="10.6" cy="7.4" r="1.25" fill="currentColor" stroke="none"/><circle cx="15.4" cy="7.6" r="1.25" fill="currentColor" stroke="none"/></svg>
       </button>
+      </div>
     </div>
   </header>
 
@@ -249,6 +288,27 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 </div>
 
 <div class="scrim" id="scrim" hidden></div>
+<section class="sheet" id="calSheet" role="dialog" aria-modal="true" aria-labelledby="calTitle" inert>
+  <div class="handle"></div>
+  <div class="chead">
+    <h2 id="calTitle"></h2>
+    <div class="mnav">
+      <button type="button" id="calPrev" aria-label="Voriger Monat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" id="calNext" aria-label="Nächster Monat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+  <div class="wk" aria-hidden="true"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+  <div class="cgrid" id="calGrid"></div>
+  <div class="cday">
+    <div class="dh"><h3 id="calDayTitle"></h3><small id="calDayRel"></small></div>
+    <ul id="calList" aria-live="polite"></ul>
+    <form class="cadd" id="calAdd" autocomplete="off">
+      <input id="calNew" type="text" placeholder="Aufgabe für diesen Tag …" aria-label="Aufgabe für diesen Tag" enterkeyhint="enter" maxlength="300" autocapitalize="sentences">
+      <button class="plus" type="submit" aria-label="Für diesen Tag hinzufügen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    </form>
+  </div>
+  <button class="ok" id="calDone" type="button">Fertig</button>
+</section>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" inert>
   <div class="handle"></div>
   <h2 id="sheetTitle">Hintergrund</h2>
@@ -323,7 +383,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 
   const $ = id => document.getElementById(id);
   const list = $('list'), form = $('addForm'), input = $('newTask'), scrim = $('scrim'), swatches = $('swatches');
-  const colorSheet = $('sheet'), plan = $('plan'), emptyEl = $('empty'), emptyTitle = $('emptyTitle'), emptyText = $('emptyText');
+  const colorSheet = $('sheet'), plan = $('plan'), calSheet = $('calSheet'), calNew = $('calNew'), emptyEl = $('empty'), emptyTitle = $('emptyTitle'), emptyText = $('emptyText');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const dur = ms => (reduced.matches ? 0 : ms);
 
@@ -338,7 +398,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   const yearSuffix = d => (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '');
   const longDate = k => { const d = fromKey(k); return WD[d.getDay()] + ', ' + d.getDate() + '. ' + MO[d.getMonth()] + yearSuffix(d); };
   const shortDate = k => { const d = fromKey(k); return WS[d.getDay()] + ', ' + d.getDate() + '. ' + MS[d.getMonth()] + yearSuffix(d); };
-  const relDay = k => { const n = daysBetween(dayKey(), k); return n === 1 ? 'morgen' : n === 2 ? 'übermorgen' : 'in ' + n + ' Tagen'; };
+  const relDay = k => { const n = daysBetween(dayKey(), k); return n === 0 ? 'heute' : n === 1 ? 'morgen' : n === 2 ? 'übermorgen' : 'in ' + n + ' Tagen'; };
   const whenText = k => { const n = daysBetween(dayKey(), k); return n <= 0 ? 'heute' : n === 1 ? 'morgen' : longDate(k); };
 
   /* ---------- Wiederholung ---------- */
@@ -938,6 +998,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       carriedToast(rollover(false));
       render(false);
       if (planId) syncPlan();
+      if (calSheet.classList.contains('open')) { if (calSel < today) calSel = today; renderCal(); }
     }
     scheduleMidnight();
   }
@@ -957,7 +1018,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   // nach festen Elementen am oberen Rand, sonst nach dem Seitenhintergrund
   let scrimTimer;
   function openSheet(s) {
-    for (const x of [colorSheet, plan]) if (x !== s) { x.classList.remove('open'); x.inert = true; }
+    for (const x of [colorSheet, plan, calSheet]) if (x !== s) { x.classList.remove('open'); x.inert = true; }
     s.inert = false;
     s.classList.add('open');
     hideToast();
@@ -970,12 +1031,14 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   function closeSheets() {
     const id = planId;
     if (!askEl.hidden) hideAsk();
-    for (const x of [colorSheet, plan]) { x.classList.remove('open'); x.inert = true; }
+    for (const x of [colorSheet, plan, calSheet]) { x.classList.remove('open'); x.inert = true; }
     scrim.classList.remove('open');
     clearTimeout(scrimTimer);
     scrimTimer = setTimeout(() => { if (!scrim.classList.contains('open')) scrim.hidden = true; }, 320);
     els.forEach(el => el.classList.remove('planning'));
     planId = null;
+    if (document.activeElement === calNew) calNew.blur();
+    calSheet.style.transform = calSheet.style.maxHeight = '';
     if (id) tuckAway(id);
   }
 
@@ -1302,6 +1365,117 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   picker.addEventListener('input', () => setColor(picker.value));
   picker.addEventListener('change', () => setColor(picker.value));
   $('paint').addEventListener('click', () => openSheet(colorSheet));
+
+  /* ---------- Kalender: nachsehen, was an einem Tag ansteht, und direkt eintragen ---------- */
+  let calMonth = null, calSel = null, calFresh = null;
+  // Was an Tag k ansteht: fest geplante Aufgaben und Wiederholungen, die auf den Tag fallen
+  function tasksOn(k) {
+    const today = dayKey(), out = [];
+    if (k < today) return out;
+    for (const t of state.tasks) {
+      if (k === today) { if (sectionOf(t, today) === today) out.push({ t, done: t.done }); }
+      else if (eff(t) === k) out.push({ t, done: t.done });
+      else if (t.repeat && k > eff(t) && matches(t.repeat, k)) out.push({ t, done: false, again: true });
+    }
+    return out.filter(x => !x.done).concat(out.filter(x => x.done));
+  }
+  function renderCal() {
+    const today = dayKey(), now = fromKey(today), first = new Date(calMonth.y, calMonth.m, 1);
+    $('calTitle').textContent = MO[calMonth.m] + ' ' + calMonth.y;
+    $('calPrev').disabled = calMonth.y < now.getFullYear() || (calMonth.y === now.getFullYear() && calMonth.m <= now.getMonth());
+    $('calNext').disabled = (calMonth.y - now.getFullYear()) * 12 + calMonth.m - now.getMonth() >= 24;
+    const grid = $('calGrid');
+    grid.replaceChildren();
+    for (let i = (first.getDay() + 6) % 7; i > 0; i--) grid.append(document.createElement('span'));
+    for (let d = 1, n = dim(calMonth.y, calMonth.m); d <= n; d++) {
+      const k = dayKey(new Date(calMonth.y, calMonth.m, d));
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cd' + (k === today ? ' today' : '') + (k < today ? ' past' : '');
+      b.dataset.k = k;
+      b.disabled = k < today;
+      b.setAttribute('aria-pressed', String(k === calSel));
+      const sp = document.createElement('span');
+      sp.textContent = d;
+      const open = tasksOn(k).filter(x => !x.done);
+      b.setAttribute('aria-label', longDate(k) + (open.length ? ', ' + open.length + (open.length === 1 ? ' Aufgabe' : ' Aufgaben') : ''));
+      if (open.length) {
+        const dot = document.createElement('i');
+        if (open.every(x => x.again)) dot.className = 'rep';
+        sp.append(dot);
+      }
+      b.append(sp);
+      grid.append(b);
+    }
+    const k = calSel;
+    $('calDayTitle').textContent = longDate(k);
+    $('calDayRel').textContent = relDay(k);
+    const ul = $('calList');
+    ul.replaceChildren();
+    const list = tasksOn(k);
+    if (!list.length) {
+      const li = document.createElement('li');
+      li.className = 'none';
+      li.textContent = 'Noch nichts geplant';
+      ul.append(li);
+    }
+    for (const x of list) {
+      const li = document.createElement('li');
+      if (x.done) li.classList.add('done');
+      if (x.t.id === calFresh) li.classList.add('new');
+      li.textContent = x.t.text;
+      if (x.t.repeat && !x.done) {
+        const r = document.createElement('span');
+        r.className = 'r';
+        r.textContent = '↻ ' + repeatLabel(x.t.repeat);
+        li.append(r);
+      }
+      ul.append(li);
+    }
+    calFresh = null;
+  }
+  function openCal() {
+    const now = fromKey(dayKey());
+    calSel = dayKey();
+    calMonth = { y: now.getFullYear(), m: now.getMonth() };
+    calNew.value = '';
+    renderCal();
+    openSheet(calSheet);
+  }
+  $('calBtn').addEventListener('click', openCal);
+  $('calDone').addEventListener('click', () => { closeSheets(); $('calBtn').focus({ preventScroll: true }); });
+  $('calGrid').addEventListener('click', e => {
+    const b = e.target.closest('.cd');
+    if (!b || b.disabled) return;
+    calSel = b.dataset.k;
+    renderCal();
+  });
+  function stepMonth(n) {
+    const d = new Date(calMonth.y, calMonth.m + n, 1), now = fromKey(dayKey());
+    calMonth = { y: d.getFullYear(), m: d.getMonth() };
+    calSel = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() ? dayKey() : dayKey(d);
+    renderCal();
+  }
+  $('calPrev').addEventListener('click', () => stepMonth(-1));
+  $('calNext').addEventListener('click', () => stepMonth(1));
+  // Direkt für den ausgewählten Tag eintragen
+  $('calAdd').addEventListener('submit', e => {
+    e.preventDefault();
+    const text = calNew.value.replace(/\s+/g, ' ').trim();
+    const today = dayKey();
+    if (!text || !calSel || calSel < today) { calNew.focus(); return; }
+    const t = { id: uid(), text, done: false, created: today };
+    if (calSel > today) t.date = calSel;
+    state.tasks.push(t);
+    save();
+    flip(() => render());
+    calFresh = t.id;
+    renderCal();
+    calNew.value = '';
+    calNew.focus({ preventScroll: true });
+  });
+  calNew.addEventListener('focus', () => setTimeout(placeDock, 60));
+  calNew.addEventListener('blur', () => setTimeout(placeDock, 60));
   $('sheetDone').addEventListener('click', () => { closeSheets(); $('paint').focus({ preventScroll: true }); });
 
   /* ---------- Eingabeleiste über der iPhone-Tastatur halten ---------- */
@@ -1311,6 +1485,14 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     const off = Math.max(0, Math.min(600, document.documentElement.clientHeight - (vv.height + vv.offsetTop)));
     dock.style.transform = off > 1 ? 'translateY(' + (-off) + 'px)' : '';
     dock.classList.toggle('kb', off > 1);
+    // Tippt man im Kalender, rutscht die Leiste über die Tastatur und zeigt das Eingabefeld
+    if (calSheet.classList.contains('open') && document.activeElement === calNew && off > 1) {
+      calSheet.style.transform = 'translateY(' + (-off) + 'px)';
+      calSheet.style.maxHeight = Math.max(240, vv.height - 12) + 'px';
+      calSheet.scrollTop = calSheet.scrollHeight;
+    } else if (calSheet.style.transform) {
+      calSheet.style.transform = calSheet.style.maxHeight = '';
+    }
   }
   if (vv) { vv.addEventListener('resize', placeDock); vv.addEventListener('scroll', placeDock); }
   input.addEventListener('focus', () => setTimeout(placeDock, 60));
