@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>To-do-Liste</title>
-<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Aufgaben für morgen stehen in einer eigenen Leiste darunter, spätere tauchen erst am Vortag auf, und wer etwas auf einen Tag legt, an dem schon etwas steht (auch durch Wiederholungen), bekommt eine einzige Rückfrage mit allen Überschneidungen im laufenden Jahr, zum Jahreswechsel zeigt die App einmal, was sich im neuen Jahr überschneidet; ein Monatskalender zeigt, was an welchem Tag ansteht (Früh-, Spät- und Nachtschicht mit gelbem, rotem und schwarzem Punkt), man kann dort direkt Aufgaben für einen Tag eintragen und sie per Gedrückthalten umbenennen, bearbeiten, löschen oder eine Wiederholung mit Enddatum versehen; Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
+<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Aufgaben für morgen stehen in einer eigenen Leiste darunter, spätere tauchen erst am Vortag auf, und wer etwas auf einen Tag legt, an dem schon etwas steht (auch durch Wiederholungen), bekommt eine einzige Rückfrage mit allen Überschneidungen im laufenden Jahr, zum Jahreswechsel zeigt die App einmal, was sich im neuen Jahr überschneidet; ein Monatskalender zeigt, was an welchem Tag ansteht (Früh-, Spät- und Nachtschicht mit gelbem, rotem und schwarzem Punkt), man kann dort direkt Aufgaben für einen Tag eintragen und sie per Gedrückthalten umbenennen, bearbeiten, löschen, einen einzelnen Termin einer Wiederholung auslassen oder eine Wiederholung mit Enddatum versehen; Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
 <meta name="theme-color" content="#dcd3ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -281,6 +281,15 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   color:#d9363e;color:color-mix(in srgb,#e5383b 72%,var(--ink));font:600 17px/1 var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pdel:active{background:var(--band)}
 .pdel svg{flex:none;width:26px}
+.pdel .lbl{text-align:left}
+.pdel small{display:block;margin-top:3px;color:var(--muted);font:600 14px/1.3 var(--round)}
+.pskip{margin-top:4px}
+.cday li.skipped{display:flex;align-items:center;gap:10px;color:var(--muted)}
+.cday li.skipped::before{background:none;box-shadow:inset 0 0 0 1.5px var(--muted)}
+.cday li.skipped .t{flex:1;min-width:0;text-decoration:line-through}
+.cday li.skipped .r{font-size:14px}
+.cday .restore{flex:none;min-height:34px;padding:0 12px;border:0;border-radius:11px;background:var(--surface);color:var(--accent);font:650 14px/1 var(--round);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cday .restore:active{transform:scale(.96)}
 
 .cadd{display:flex;align-items:center;gap:8px;padding:4px 4px 4px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);transition:box-shadow .25s}
 .cadd:focus-within{box-shadow:0 0 0 3px var(--ring)}
@@ -372,7 +381,8 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   </div>
   <div class="rows" id="dueRows" role="tabpanel" aria-labelledby="tabDue"></div>
   <div class="rows" id="repRows" role="tabpanel" aria-labelledby="tabRep" hidden></div>
-  <button type="button" class="pdel" id="planDel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-12M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7"/></svg>Aufgabe löschen</button>
+  <button type="button" class="pdel pskip" id="planSkip" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9.5 13.5l5 4M14.5 13.5l-5 4"/></svg><span class="lbl">Nur diesen Termin löschen<small id="planSkipDay"></small></span></button>
+  <button type="button" class="pdel" id="planDel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-12M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7"/></svg><span class="lbl" id="planDelLbl">Aufgabe löschen</span></button>
 </section>
 <div class="ask" id="ask" role="alertdialog" aria-modal="true" aria-labelledby="askDay" aria-describedby="askQ" hidden>
   <p class="eyebrow" id="askEye">Schon geplant</p>
@@ -456,12 +466,17 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       o.d = d;
     }
     if (isKey(r.e) && r.e >= r.a) o.e = r.e;
+    // Einzeln ausgelassene Termine
+    if (Array.isArray(r.x)) {
+      const x = [...new Set(r.x.filter(k => isKey(k) && k >= o.a))].sort().slice(-400);
+      if (x.length) o.x = x;
+    }
     return o;
   }
   const dim = (y, m) => new Date(y, m + 1, 0).getDate();
   const monday = k => addDays(k, -((fromKey(k).getDay() + 6) % 7));
   function matches(r, k) {
-    if (k < r.a || (r.e && k > r.e)) return false;
+    if (k < r.a || (r.e && k > r.e) || (r.x && r.x.includes(k))) return false;
     const A = fromKey(r.a), K = fromKey(k);
     if (r.u === 'd') return daysBetween(r.a, k) % r.n === 0;
     if (r.u === 'w') return r.d.includes(K.getDay()) && (daysBetween(monday(r.a), monday(k)) / 7) % r.n === 0;
@@ -1041,6 +1056,13 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     if (today < state.day) { state.day = today; save(); return 0; }
     if (drag || settling || editingId) return 0;
     const apply = () => {
+      for (const t of state.tasks) {
+        if (t.repeat && t.repeat.x) {
+          const x = t.repeat.x.filter(k => k >= today);
+          t.repeat = Object.assign({}, t.repeat);
+          if (x.length) t.repeat.x = x; else delete t.repeat.x;
+        }
+      }
       state.tasks = state.tasks.filter(t => {
         if (!t.done) return true;
         if (!t.repeat) return false;
@@ -1091,7 +1113,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   addEventListener('pageshow', tick);
 
   /* ---------- Leisten von unten (Farbe, Planen) ---------- */
-  let openedAt = 0, planId = null, planStart = null, planBefore = null, planFromCal = false, checkBase = null;
+  let openedAt = 0, planId = null, planStart = null, planBefore = null, planFromCal = false, checkBase = null, planDay = null;
   // Die Abdunkelung ist nur da, solange ein Menü offen ist: iOS färbt die Statusleiste
   // nach festen Elementen am oberen Rand, sonst nach dem Seitenhintergrund
   let scrimTimer;
@@ -1219,6 +1241,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     if (editingId) return;
     planId = id;
     planFromCal = fromCal;
+    planDay = fromCal ? calSel : null;
     checkBase = null;
     endRename(false);
     $('planTitleText').textContent = t.text;
@@ -1278,6 +1301,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     let r = null, d = k;
     if (t.repeat) {
       r = Object.assign({}, t.repeat, { a: k });
+      if (r.x) { r.x = r.x.filter(q => q > k); if (!r.x.length) delete r.x; }
       if (presetOf(t.repeat) === 'w') r.d = [fromKey(k).getDay()];
       d = nextOcc(r, k);
       if (!d) { delete r.e; d = nextOcc(r, k); }
@@ -1324,7 +1348,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
         if (k >= lo) out.push(k);
       }
     }
-    return out;
+    return r.x ? out.filter(k => k === start || !r.x.includes(k)) : out;
   }
   // Andere offene Aufgaben (auch Wiederholungen), die auf einen Termin dieses Plans fallen
   function clashes(id, date, r) {
@@ -1569,12 +1593,61 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     toast('Aufgabe gelöscht', 'Rückgängig', undo);
   });
 
+  // Nur einen Termin einer Wiederholung herausnehmen; alles andere bleibt, wie es ist
+  function skipOcc(t, k) {
+    const today = dayKey(), e = eff(t);
+    const before = { date: t.date, repeat: JSON.parse(JSON.stringify(t.repeat)), done: t.done }, i = indexOf(t.id);
+    const r = Object.assign({}, t.repeat, { x: [...new Set([...(t.repeat.x || []), k])].sort() });
+    let gone = false;
+    if (k === e) {
+      // Der aktuelle Termin fällt weg: weiter zum nächsten
+      const next = nextOcc(r, maxKey(today, addDays(e, 1)));
+      if (!next || (r.e && next > r.e)) gone = true;
+      else { t.date = next; t.done = false; }
+    }
+    t.repeat = r;
+    if (gone) state.tasks.splice(i, 1);
+    save();
+    flip(() => render());
+    if (calSheet.classList.contains('open')) renderCal();
+    toast((gone ? 'Letzter Termin gelöscht: ' : 'Termin gelöscht: ') + shortDate(k), 'Rückgängig', () => {
+      if (gone) { if (find(t.id)) return; state.tasks.splice(Math.min(i, state.tasks.length), 0, t); }
+      else if (!find(t.id)) return;
+      t.date = before.date; t.repeat = before.repeat; t.done = before.done;
+      if (!t.date) delete t.date;
+      save();
+      flip(() => render());
+      if (calSheet.classList.contains('open')) renderCal();
+    });
+  }
+  $('planSkip').addEventListener('click', () => {
+    const t = find(planId), k = t && planOcc(t);
+    if (!k) return;
+    planId = null;
+    closeSheets();
+    skipOcc(t, k);
+  });
+  // Ausgelassenen Termin zurückholen (aus dem Kalender)
+  function restoreOcc(id, k) {
+    const t = find(id);
+    if (!t || !t.repeat || !t.repeat.x || !t.repeat.x.includes(k)) return;
+    const r = Object.assign({}, t.repeat, { x: t.repeat.x.filter(q => q !== k) });
+    if (!r.x.length) delete r.x;
+    t.repeat = r;
+    if (k >= dayKey() && k < eff(t) && !t.done) t.date = k;
+    save();
+    flip(() => render());
+    renderCal();
+  }
+
   $('askNo').addEventListener('click', () => closeAsk(askMode === 'year' ? 'cal' : false));
   $('askYes').addEventListener('click', () => closeAsk(true));
 
   function planRepeat(t, r) {
     if (!r) return { r: null, d: planStart };
     if (t.repeat && t.repeat.e && !r.e) r.e = t.repeat.e;
+    if (t.repeat && t.repeat.x && !r.x) r.x = t.repeat.x.filter(k => k >= planStart);
+    if (r.x && !r.x.length) delete r.x;
     r.a = planStart;
     let d = nextOcc(r, planStart);
     if (!d) { delete r.e; d = nextOcc(r, planStart); }
@@ -1652,9 +1725,19 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   $('nMinus').addEventListener('click', () => stepN(-1));
   $('nPlus').addEventListener('click', () => stepN(1));
 
+  // Der Termin, den „Nur diesen Termin löschen“ meint: der im Kalender gewählte Tag, sonst der aktuelle
+  function planOcc(t) {
+    if (!t.repeat) return null;
+    const e = eff(t);
+    return planDay && planDay > e && matches(t.repeat, planDay) ? planDay : e;
+  }
   function syncPlan() {
     const t = find(planId);
     if (!t) { closeSheets(); return; }
+    const occ = planOcc(t);
+    $('planSkip').hidden = !occ;
+    if (occ) $('planSkipDay').textContent = shortDate(occ) + ' – die anderen bleiben';
+    $('planDelLbl').textContent = t.repeat ? 'Alle Termine löschen' : 'Aufgabe löschen';
     const today = dayKey(), k = maxKey(eff(t), today), o = dueKeys(today);
     const hit = ['today', 'tomorrow', 'week'].find(a => o[a] === k) || '';
     $('dueRows').querySelectorAll('.row').forEach(r => {
@@ -1810,6 +1893,31 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       li.textContent = 'Noch nichts geplant';
       ul.append(li);
     }
+    for (const t of state.tasks) {
+      if (!t.repeat || !t.repeat.x || !t.repeat.x.includes(k) || k < dayKey()) continue;
+      const li = document.createElement('li');
+      li.className = 'skipped';
+      const tx = document.createElement('span');
+      tx.className = 't';
+      tx.textContent = t.text;
+      const r = document.createElement('span');
+      r.className = 'r';
+      r.textContent = 'ausgelassen';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'restore';
+      b.dataset.restore = t.id;
+      b.textContent = 'Zurückholen';
+      b.setAttribute('aria-label', t.text + ' am ' + shortDate(k) + ' zurückholen');
+      const box = document.createElement('span');
+      box.style.flex = '1';
+      box.style.minWidth = '0';
+      box.append(tx, r);
+      tx.style.display = 'block';
+      li.append(box, b);
+      ul.append(li);
+    }
+    if (!list.length && ul.querySelector('.skipped')) ul.querySelector('.none') && ul.querySelector('.none').remove();
     for (const x of list) {
       const li = document.createElement('li');
       li.dataset.id = x.t.id;
@@ -1837,6 +1945,10 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     openSheet(calSheet);
   }
   $('calBtn').addEventListener('click', openCal);
+  $('calList').addEventListener('click', e => {
+    const b = e.target.closest('.restore');
+    if (b) restoreOcc(b.dataset.restore, calSel);
+  });
   $('calDone').addEventListener('click', () => { closeSheets(); $('calBtn').focus({ preventScroll: true }); });
   $('calGrid').addEventListener('click', e => {
     const b = e.target.closest('.cd');
