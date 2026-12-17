@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>To-do-Liste</title>
-<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Aufgaben für morgen stehen in einer eigenen Leiste darunter, spätere tauchen erst am Vortag auf, und wer etwas auf einen Tag legt, an dem schon etwas steht (auch durch Wiederholungen), bekommt eine einzige Rückfrage mit allen Überschneidungen im laufenden Jahr, zum Jahreswechsel zeigt die App einmal, was sich im neuen Jahr überschneidet; ein Monatskalender zeigt, was an welchem Tag ansteht (Früh-, Spät- und Nachtschicht mit gelbem, rotem und schwarzem Punkt), man kann dort direkt Aufgaben für einen Tag eintragen und sie per Gedrückthalten bearbeiten, löschen oder eine Wiederholung mit Enddatum versehen; Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
+<meta name="claude:search" content="Eine schlichte Tages-To-do-Liste mit großem deutschem Datum oben, die sich um Mitternacht selbst aktualisiert. Aufgaben hinzufügen, abhaken, antippen zum Bearbeiten, löschen und über einen Griff verschieben; gedrückt halten, um ein Datum oder eine Wiederholung (täglich, alle 2 Tage, wöchentlich) festzulegen. Aufgaben für morgen stehen in einer eigenen Leiste darunter, spätere tauchen erst am Vortag auf, und wer etwas auf einen Tag legt, an dem schon etwas steht (auch durch Wiederholungen), bekommt eine einzige Rückfrage mit allen Überschneidungen im laufenden Jahr, zum Jahreswechsel zeigt die App einmal, was sich im neuen Jahr überschneidet; ein Monatskalender zeigt, was an welchem Tag ansteht (Früh-, Spät- und Nachtschicht mit gelbem, rotem und schwarzem Punkt), man kann dort direkt Aufgaben für einen Tag eintragen und sie per Gedrückthalten umbenennen, bearbeiten, löschen oder eine Wiederholung mit Enddatum versehen; Offenes wandert automatisch in den nächsten Tag. Die Hintergrundfarbe ist frei wählbar, Schrift und Akzente passen sich an. Ähnlich einer minimalistischen Checklisten- oder Aufgaben-App fürs iPhone.">
 <meta name="theme-color" content="#dcd3ff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -156,6 +156,7 @@ h1 #dt{font-weight:500}
   background:none;color:var(--ink);font:400 17px/1.3 var(--sans);text-align:left;cursor:pointer;transition:background-color .2s,color .5s}
 .row .ico{flex:none;display:grid;place-items:center;width:26px;color:var(--muted);transition:color .2s}
 .row .lbl{flex:1}
+.row .lbl small{display:block;margin-top:3px;color:var(--accent);font:600 14px/1.3 var(--round)}
 .row .hint{display:flex;align-items:center;color:var(--muted);font:600 15px/1 var(--round)}
 .row .tick{display:none;color:var(--accent)}
 .row[aria-checked=true]{background:var(--band)}
@@ -260,7 +261,13 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 #calSheet.open{transition:transform .45s var(--ease),visibility 0s,var(--tc),filter .2s}
 #calSheet.under{filter:brightness(.72)}
 .plan.over{z-index:23}
-.ptitle{margin:4px 0 0;padding:0 12px;text-align:center;color:var(--muted);font:600 15px/1.3 var(--round);overflow-wrap:anywhere}
+.ptwrap{display:flex;justify-content:center;margin:4px 0 0;padding:0 12px}
+.ptitle{display:inline-flex;align-items:center;gap:7px;max-width:100%;min-height:38px;padding:4px 12px;border:0;border-radius:12px;background:none;
+  color:var(--muted);font:600 15px/1.3 var(--round);text-align:center;overflow-wrap:anywhere;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background-color .2s}
+.ptitle:active{background:var(--band)}
+.ptitle svg{flex:none;opacity:.75}
+.ptitle-in{display:block;width:100%;box-sizing:border-box;margin:0;padding:8px 12px;border:0;border-radius:12px;background:var(--band);color:var(--ink);resize:none;overflow:hidden;
+  font:600 16px/1.3 var(--round);text-align:center;outline:none;box-shadow:0 0 0 3px var(--ring)}
 .endwrap{position:relative;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
 .endwrap .lbl{white-space:nowrap}
 .endwrap small{display:none;margin-top:3px;color:var(--accent);font:600 15px/1.3 var(--round)}
@@ -359,7 +366,10 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     </div>
     <button type="button" class="fin" id="planDone">Fertig</button>
   </div>
-  <p class="ptitle" id="planTitle" hidden></p>
+  <div class="ptwrap" id="planTitleWrap" hidden>
+    <button type="button" class="ptitle" id="planTitle" aria-label="Aufgabe umbenennen"><span id="planTitleText"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button>
+    <textarea class="ptitle-in" id="planTitleIn" rows="1" maxlength="300" enterkeyhint="done" autocapitalize="sentences" aria-label="Aufgabe umbenennen" hidden></textarea>
+  </div>
   <div class="rows" id="dueRows" role="tabpanel" aria-labelledby="tabDue"></div>
   <div class="rows" id="repRows" role="tabpanel" aria-labelledby="tabRep" hidden></div>
   <button type="button" class="pdel" id="planDel"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12a2 2 0 0 0 2 1.8h7a2 2 0 0 0 2-1.8l1-12M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7"/></svg>Aufgabe löschen</button>
@@ -1210,8 +1220,9 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     planId = id;
     planFromCal = fromCal;
     checkBase = null;
-    $('planTitle').textContent = t.text;
-    $('planTitle').hidden = !fromCal;
+    endRename(false);
+    $('planTitleText').textContent = t.text;
+    $('planTitleWrap').hidden = !fromCal;
     planBefore = { date: t.date, repeat: t.repeat ? JSON.parse(JSON.stringify(t.repeat)) : undefined };
     planStart = maxKey(eff(t), dayKey());
     plan.setAttribute('aria-label', 'Planen: ' + t.text);
@@ -1495,6 +1506,42 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     plan.inert = false;
     if (ok && yes) yes(); else syncPlan();
   }
+  /* ---------- Umbenennen über den Titel (Planen aus dem Kalender) ---------- */
+  const titleBtn = $('planTitle'), titleIn = $('planTitleIn');
+  const fitTitle = () => { titleIn.style.height = 'auto'; titleIn.style.height = titleIn.scrollHeight + 'px'; };
+  titleBtn.addEventListener('click', () => {
+    const t = find(planId);
+    if (!t) return;
+    titleIn.value = t.text;
+    titleBtn.hidden = true;
+    titleIn.hidden = false;
+    fitTitle();
+    titleIn.focus();
+    titleIn.setSelectionRange(titleIn.value.length, titleIn.value.length);
+  });
+  function endRename(keep) {
+    if (titleIn.hidden) return;
+    const t = find(planId), v = titleIn.value.replace(/\s+/g, ' ').trim();
+    titleIn.hidden = true;
+    titleBtn.hidden = false;
+    if (!t) return;
+    // Leer gelassen: alten Namen behalten (Löschen geht unten über „Aufgabe löschen“)
+    if (keep && v && v !== t.text) {
+      t.text = v;
+      save();
+      render(false);
+      renderCal();
+      plan.setAttribute('aria-label', 'Planen: ' + v);
+    }
+    $('planTitleText').textContent = t.text;
+  }
+  titleIn.addEventListener('input', fitTitle);
+  titleIn.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); titleIn.blur(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endRename(false); titleBtn.focus({ preventScroll: true }); }
+  });
+  titleIn.addEventListener('blur', () => endRename(true));
+
   /* ---------- Wiederholen bis … ---------- */
   const endIn = $('endDate');
   function setEnd(k) {
@@ -1631,9 +1678,13 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       b.setAttribute('aria-checked', String(x === p));
       const h = b.querySelector('.hint');
       if (x !== 'c') { h.textContent = hints[x]; return; }
-      h.replaceChildren();
-      if (p === 'c') { const sp = document.createElement('span'); sp.textContent = repeatLabel(r, true); h.append(sp); }
-      h.insertAdjacentHTML('beforeend', CHEV);
+      h.innerHTML = CHEV;
+      const lbl = b.querySelector('.lbl');
+      let sub = lbl.querySelector('small');
+      if (p === 'c') {
+        if (!sub) { sub = document.createElement('small'); lbl.append(sub); }
+        sub.textContent = repeatLabel(r, true);
+      } else if (sub) sub.remove();
     });
 
     if (r) {
@@ -1693,11 +1744,14 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   /* ---------- Kalender: nachsehen, was an einem Tag ansteht, und direkt eintragen ---------- */
   // Schichten bekommen im Kalender einen eigenen Farbpunkt
   const SHIFTS = {
-    f: { name: 'Frühschicht', re: /fr(ü|ue)h\s*-?\s*schicht/i },
-    s: { name: 'Spätschicht', re: /sp(ä|ae)t\s*-?\s*schicht/i },
-    n: { name: 'Nachtschicht', re: /nacht\s*-?\s*schicht/i }
+    f: { name: 'Frühschicht', re: /fr(ü|ue|u)h\s*[-–]?\s*schicht/i },
+    s: { name: 'Spätschicht', re: /sp(ä|ae|a)t\s*[-–]?\s*schicht/i },
+    n: { name: 'Nachtschicht', re: /nacht\s*[-–]?\s*schicht/i }
   };
-  const shiftOf = text => Object.keys(SHIFTS).find(c => SHIFTS[c].re.test(text)) || null;
+  const shiftOf = text => {
+    const s = String(text).normalize('NFC').replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, '');
+    return Object.keys(SHIFTS).find(c => SHIFTS[c].re.test(s)) || null;
+  };
   let calMonth = null, calSel = null, calFresh = null;
   // Was an Tag k ansteht: fest geplante Aufgaben und Wiederholungen, die auf den Tag fallen
   function tasksOn(k) {
