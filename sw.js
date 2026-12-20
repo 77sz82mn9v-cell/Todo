@@ -1,6 +1,6 @@
 // Hält die App auf dem Gerät vor, damit sie auch ohne Internet startet.
 // Mit Internet wird beim Öffnen die neueste Version geladen, sonst die gespeicherte.
-const CACHE = 'todo-v15';
+const CACHE = 'todo-v16';
 const FILES = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
