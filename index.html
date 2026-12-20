@@ -1941,10 +1941,24 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     setTimeout(() => URL.revokeObjectURL(url), 15000);
     backedUp();
   }
+  // Als Claude-Artifact geöffnet: Dateien gehen dort nur über die Plattform
+  const artifactUse = () => !!(window.claude && typeof window.claude.use === 'function');
+  if (artifactUse()) window.claude.use('downloads').catch(() => {});
   // Auf dem iPhone über das Teilen-Menü („In Dateien sichern“), sonst als Download
   function doBackup() {
     let file;
     try { file = backupFile(); } catch (e) { return toast('Sichern hat leider nicht geklappt.'); }
+    if (artifactUse()) {
+      const no = () => toast('Sichern geht hier nicht – in der App auf dem iPhone schon.');
+      window.claude.use('downloads').then(dl => {
+        if (!dl) return no();
+        dl.save({ filename: file.name, data: file }).then(backedUp, e => {
+          if (e && e.code === 'declined') return;
+          if (e && e.code === 'rate_limited') toast('Bitte gleich noch einmal versuchen.'); else no();
+        });
+      }, no);
+      return;
+    }
     if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file] }).then(backedUp, e => {
         if (!e || e.name !== 'AbortError') { try { download(file); } catch (_) { toast('Sichern hat leider nicht geklappt.'); } }
