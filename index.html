@@ -1134,28 +1134,32 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     if (today < state.day) { state.day = today; save(); return 0; }
     if (drag || settling || editingId) return 0;
     const apply = () => {
-      for (const t of state.tasks) {
-        if (t.repeat && t.repeat.x) {
-          const x = t.repeat.x.filter(k => k >= today);
-          t.repeat = Object.assign({}, t.repeat);
-          if (x.length) t.repeat.x = x; else delete t.repeat.x;
-        }
-      }
-      state.tasks = state.tasks.filter(t => {
-        if (!t.done) return true;
-        if (!t.repeat) return false;
-        const next = nextOcc(t.repeat, maxKey(today, addDays(eff(t), 1)));
-        if (!next) return false;  // Wiederholung ist zu Ende
-        t.done = false;
-        t.date = next;
-        return true;
-      });
+      state.tasks = advanceDay(state.tasks, today);
       state.day = today;
       save();
       render(false);
     };
     if (initial) apply(); else flip(apply);
     return state.tasks.filter(t => !t.done && eff(t) < today).length;
+  }
+  // Neuer Tag: Erledigtes fällt weg, erledigte Wiederholungen rücken auf ihren nächsten Termin
+  function advanceDay(tasks, today) {
+    for (const t of tasks) {
+      if (t.repeat && t.repeat.x) {
+        const x = t.repeat.x.filter(k => k >= today);
+        t.repeat = Object.assign({}, t.repeat);
+        if (x.length) t.repeat.x = x; else delete t.repeat.x;
+      }
+    }
+    return tasks.filter(t => {
+      if (!t.done) return true;
+      if (!t.repeat) return false;
+      const next = nextOcc(t.repeat, maxKey(today, addDays(eff(t), 1)));
+      if (!next) return false;  // Wiederholung ist zu Ende
+      t.done = false;
+      t.date = next;
+      return true;
+    });
   }
   let laterToast = 0;
   function carriedToast(n) {
@@ -1981,20 +1985,39 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       askRestore(s, normalize(s));
     }, () => toast('Die Datei ließ sich nicht öffnen.'));
   });
+  // Eine ältere Sicherung so einlesen, als wäre die Zeit seitdem normal weitergelaufen: Wiederholungen,
+  // die beim Sichern noch anstanden, springen auf ihren nächsten Termin ab heute (statt als „seit 50 Tagen“
+  // offen dazustehen); was beim Sichern schon überfällig war, bleibt offen wie jede andere Aufgabe
+  function catchUp(fresh, today) {
+    if (fresh.day >= today) return;
+    for (const t of fresh.tasks) {
+      if (!t.repeat || t.done || eff(t) < fresh.day || eff(t) >= today) continue;
+      const next = nextOcc(t.repeat, today);
+      if (next) t.date = next;
+    }
+  }
+  const dayWord = k => { const n = daysBetween(dayKey(), k); return n === 0 ? 'heute' : n === 1 ? 'morgen' : shortDate(k); };
   function askRestore(s, fresh) {
     const when = typeof s.saved === 'string' && !isNaN(new Date(s.saved)) ? new Date(s.saved) : null;
+    const today = dayKey();
+    catchUp(fresh, today);
+    // Vorschau: genau das, was nach dem Wiederherstellen in der App steht
+    const after = fresh.day < today ? advanceDay(JSON.parse(JSON.stringify(fresh.tasks)), today) : fresh.tasks;
     askMode = 'restore';
     askYes = () => applyRestore(fresh);
-    $('askEye').textContent = 'Sicherung · ' + (fresh.tasks.length === 1 ? '1 Aufgabe' : fresh.tasks.length + ' Aufgaben');
+    $('askEye').textContent = 'Sicherung · ' + (after.length === 1 ? '1 Aufgabe' : after.length + ' Aufgaben');
     $('askDay').textContent = when ? 'vom ' + when.getDate() + '. ' + MO[when.getMonth()] + ' ' + when.getFullYear() + ', ' +
       String(when.getHours()).padStart(2, '0') + ':' + String(when.getMinutes()).padStart(2, '0') + ' Uhr' : 'Sicherung wiederherstellen';
     $('askQ').textContent = 'Deine jetzigen Aufgaben werden durch diese Sicherung ersetzt.';
     $('askNo').textContent = 'Abbrechen';
     $('askYes').textContent = 'Wiederherstellen';
-    fillAsk(fresh.tasks.length ? fresh.tasks.map(x => ({
-      text: x.text, shift: shiftOf(x.text), r: x.repeat ? '↻ ' + repeatLabel(x.repeat) : '',
-      w: x.done ? 'erledigt' : eff(x) > dayKey() ? 'am ' + shortDate(eff(x)) : ''
-    })) : [{ text: 'Keine Aufgaben in dieser Sicherung' }]);
+    fillAsk(after.length ? after.map(x => {
+      const e = eff(x);
+      return {
+        text: x.text, shift: shiftOf(x.text), r: x.repeat ? '↻ ' + repeatLabel(x.repeat) : '',
+        w: x.done ? 'erledigt' : e < today ? 'noch offen seit ' + shortDate(e) : x.repeat ? 'nächster Termin: ' + dayWord(e) : e === today ? 'heute' : 'am ' + shortDate(e)
+      };
+    }) : [{ text: 'Keine Aufgaben in dieser Sicherung' }]);
     colorSheet.inert = true;
     colorSheet.classList.add('asking');
     showAskEl();
