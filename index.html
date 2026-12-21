@@ -89,6 +89,9 @@ h1 #dt{font-weight:500}
 .done .box{background:var(--accent);border-color:var(--accent)}
 .done .box svg{stroke-dashoffset:0}
 .just .box{animation:pop .42s var(--ease)}
+/* Wiederholung, die morgen wieder dran ist, deren Eintrag aber noch bei heute steht */
+.task.ghost .grip{visibility:hidden}
+.task.ghost .box{border-style:dashed;opacity:.75}
 @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}
 
 .body{flex:1;padding:13px 6px 13px 6px;min-height:52px;cursor:text;border-radius:12px}
@@ -691,7 +694,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   }
 
   /* ---------- Darstellung ---------- */
-  const els = new Map(), heads = new Map();
+  const els = new Map(), heads = new Map(), ghostEls = new Map();
 
   function makeEl(t) {
     const li = document.createElement('li');
@@ -743,18 +746,26 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     return li;
   }
 
+  // Wiederholungen, die morgen wieder dran sind, deren Eintrag aber noch bei heute steht
+  // (z. B. Spätschicht Mo–Fr, oder letzte Woche nicht abgehakt): morgen trotzdem zeigen
+  function previews(today) {
+    const tomorrow = addDays(today, 1);
+    return state.tasks.filter(t => t.repeat && eff(t) <= today && matches(t.repeat, tomorrow));
+  }
+  const ghostView = (t, k) => Object.assign({}, t, { done: false, date: k });
   // Abschnitte: heute (mit Übertrag), darunter morgen; darin erst Offenes, dann Erledigtes
   function sections(today) {
-    const groups = new Map([[today, []]]);
+    const groups = new Map([[today, []]]), tomorrow = addDays(today, 1), ghosts = previews(today);
     for (const t of state.tasks) {
       if (!visible(t, today)) continue;
       const k = sectionOf(t, today);
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(t);
     }
+    if (ghosts.length && !groups.has(tomorrow)) groups.set(tomorrow, []);
     return [...groups.keys()].sort().map(k => {
       const g = groups.get(k);
-      return { key: k, tasks: g.filter(t => !t.done).concat(g.filter(t => t.done)) };
+      return { key: k, tasks: g.filter(t => !t.done).concat(g.filter(t => t.done)), ghosts: k === tomorrow ? ghosts : [] };
     });
   }
 
@@ -762,6 +773,8 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     const today = dayKey(), view = sections(today);
     const ids = new Set(view.flatMap(s => s.tasks.map(t => t.id)));
     for (const [id, el] of els) if (!ids.has(id)) { el.remove(); els.delete(id); }
+    const gids = new Set(view.flatMap(s => s.ghosts.map(t => t.id)));
+    for (const [id, el] of ghostEls) if (!gids.has(id)) { el.remove(); ghostEls.delete(id); }
     const used = new Set(view.filter(s => s.key !== today).map(s => s.key));
     for (const [k, el] of heads) if (!used.has(k)) { el.remove(); heads.delete(k); }
     const anim = animateNew && !reduced.matches;
@@ -780,7 +793,17 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
         if (h.lastChild.textContent !== rel) h.lastChild.textContent = rel;
         place(h);
       }
-      let openSeen = false, firstDone = true;
+      for (const t of sec.ghosts) {
+        let g = ghostEls.get(t.id);
+        if (!g) { g = makeEl(t); g.classList.add('ghost'); ghostEls.set(t.id, g); if (anim) g.classList.add('enter'); }
+        g.dataset.ghost = sec.key;
+        g.dataset.group = sec.key + '|g';
+        updateEl(g, ghostView(t, sec.key), today);
+        g.querySelector('.check').setAttribute('aria-label', 'Erst ' + relDay(sec.key) + ' abhakbar');
+        g.querySelector('.del').setAttribute('aria-label', 'Nur den Termin ' + relDay(sec.key) + ' löschen');
+        place(g);
+      }
+      let openSeen = sec.ghosts.length > 0, firstDone = true;
       for (const t of sec.tasks) {
         let el = els.get(t.id);
         if (!el) { el = makeEl(t); els.set(t.id, el); if (anim) el.classList.add('enter'); }
@@ -812,7 +835,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 
   // Sanftes Verschieben: alte Position merken, ändern, Differenz animieren (FLIP)
   function flip(change) {
-    const all = () => [...els.values(), ...heads.values()];
+    const all = () => [...els.values(), ...heads.values(), ...ghostEls.values()];
     const before = new Map(all().map(el => [el, el.getBoundingClientRect().top]));
     change();
     if (reduced.matches || !Element.prototype.animate) return;
@@ -900,9 +923,9 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   }
 
   let editingId = null;
-  function startEdit(id) {
+  function startEdit(id, at) {
     if (editingId || drag) return;
-    const li = els.get(id), t = find(id);
+    const li = at || els.get(id), t = find(id);
     if (!li || !t || li.classList.contains('leaving')) return;
     editingId = id;
     li.classList.add('editing');
@@ -929,9 +952,11 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       li.classList.remove('editing');
       ta.remove();
       text.hidden = false;
-      if (commitEdit && !v) return remove(id);
-      if (commitEdit && v !== t.text) { t.text = v; save(); }
-      updateEl(li, t);
+      const ghost = li.dataset.ghost;
+      // In der Vorschau-Zeile löscht ein leerer Text nicht die ganze Wiederholung
+      if (commitEdit && !v && !ghost) return remove(id);
+      if (commitEdit && v && v !== t.text) { t.text = v; save(); render(false); return; }
+      updateEl(li, ghost ? ghostView(t, ghost) : t);
     };
     ta.addEventListener('input', fit);
     ta.addEventListener('keydown', e => {
@@ -958,6 +983,14 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     const li = e.target.closest('.task');
     if (!li || li.classList.contains('leaving')) return;
     const id = li.dataset.id;
+    if (li.dataset.ghost) {
+      const t = find(id);
+      if (!t) return;
+      if (e.target.closest('.check')) toast('Abhaken kannst du sie ' + relDay(li.dataset.ghost) + '.');
+      else if (e.target.closest('.del')) skipGhost(li, t);
+      else if (e.target.closest('.body') && !e.target.closest('.edit')) startEdit(id, li);
+      return;
+    }
     if (e.target.closest('.check')) toggle(id);
     else if (e.target.closest('.del')) remove(id);
     else if (e.target.closest('.body') && !e.target.closest('.edit')) startEdit(id);
@@ -966,8 +999,8 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     const li = e.target.closest('.task');
     if (!li) return;
     const onBody = e.target.classList.contains('body');
-    if (onBody && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startEdit(li.dataset.id); }
-    if (onBody && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); openPlan(li.dataset.id); }
+    if (onBody && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startEdit(li.dataset.id, li); }
+    if (onBody && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); openPlan(li.dataset.id, false, li.dataset.ghost); }
     if (e.target.classList.contains('grip') && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); moveBy(li.dataset.id, e.key === 'ArrowUp' ? -1 : 1); }
   });
 
@@ -1006,7 +1039,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       press.fired = true;
       li.classList.remove('pressing');
       armClickEater();
-      openPlan(press.id);
+      openPlan(press.id, false, li.dataset.ghost);
     }, 480);
   });
   function endPress(e) {
@@ -1025,7 +1058,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     const li = e.target.closest('.task');
     if (!li || e.target.closest('.edit')) return;
     e.preventDefault();
-    openPlan(li.dataset.id);
+    openPlan(li.dataset.id, false, li.dataset.ghost);
   });
 
   /* ---------- Drag & Drop (Pointer Events: Maus, Finger, Stift) ---------- */
@@ -1035,7 +1068,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     if (!grip || drag || settling || editingId) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const li = grip.closest('.task');
-    if (li.classList.contains('leaving')) return;
+    if (li.classList.contains('leaving') || li.dataset.ghost) return;
     e.preventDefault();
     if (sortTimer) { clearTimeout(sortTimer); sortTimer = null; render(); }
     const items = groupOf(li);
@@ -1221,6 +1254,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     clearTimeout(scrimTimer);
     scrimTimer = setTimeout(() => { if (!scrim.classList.contains('open')) scrim.hidden = true; }, 320);
     els.forEach(el => el.classList.remove('planning'));
+    ghostEls.forEach(el => el.classList.remove('planning'));
     planId = null;
     if (document.activeElement === calNew) calNew.blur();
     endSearch();
@@ -1320,13 +1354,13 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     renderCal();
     setTimeout(() => { if (!plan.classList.contains('open')) plan.classList.remove('over'); }, 450);
   }
-  function openPlan(id, fromCal = false) {
+  function openPlan(id, fromCal = false, day = null) {
     const t = find(id);
     if (!t || (planId === id && plan.classList.contains('open'))) return;
     if (editingId) return;
     planId = id;
     planFromCal = fromCal;
-    planDay = fromCal ? calSel : null;
+    planDay = fromCal ? calSel : day || null;
     checkBase = null;
     endRename(false);
     $('planTitleText').textContent = t.text;
@@ -1347,7 +1381,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       return;
     }
     openSheet(plan);
-    const li = els.get(id);
+    const li = day ? ghostEls.get(id) : els.get(id);
     if (li) {
       li.classList.add('planning');
       // Aufgabe über der Leiste sichtbar halten
@@ -1711,6 +1745,23 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       flip(() => render());
       if (calSheet.classList.contains('open')) renderCal();
     });
+  }
+  function skipGhost(li, t) {
+    const k = li.dataset.ghost;
+    if (!k) return;
+    li.classList.add('leaving');
+    let done = false;
+    const go = () => {
+      if (done) return;
+      done = true;
+      li.classList.remove('leaving');
+      li.getAnimations().forEach(a => a.cancel());
+      skipOcc(t, k);
+    };
+    if (!li.animate || reduced.matches) return go();
+    li.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(36px) scale(.96)' }],
+      { duration: 220, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).onfinish = go;
+    setTimeout(go, 400);
   }
   $('planSkip').addEventListener('click', () => {
     const t = find(planId), k = t && planOcc(t);
