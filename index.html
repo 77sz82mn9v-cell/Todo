@@ -1167,7 +1167,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     if (today < state.day) { state.day = today; save(); return 0; }
     if (drag || settling || editingId) return 0;
     const apply = () => {
-      state.tasks = advanceDay(state.tasks, today);
+      state.tasks = dayChange(state.tasks, today);
       state.day = today;
       save();
       render(false);
@@ -1194,6 +1194,29 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       return true;
     });
   }
+  // Eine Wiederholung bleibt nie auf einem vergangenen Tag stehen: der verpasste Termin wird eine eigene
+  // Aufgabe (bleibt offen, bis man sie abhakt), die Wiederholung rückt auf ihren nächsten Termin ab heute.
+  // Sonst würde „Spätschicht von gestern“ die heutige Spätschicht verdecken.
+  function splitOverdue(tasks, today) {
+    const out = [];
+    for (const t of tasks) {
+      if (!t.repeat || eff(t) >= today) { out.push(t); continue; }
+      const next = nextOcc(t.repeat, today);
+      if (!next) {
+        // Wiederholung ist zu Ende: der letzte Termin bleibt als normale Aufgabe stehen
+        t.date = eff(t);
+        delete t.repeat;
+        out.push(t);
+        continue;
+      }
+      out.push({ id: uid(), text: t.text, done: t.done, created: t.created, date: eff(t) });
+      t.date = next;
+      t.done = false;
+      out.push(t);
+    }
+    return out;
+  }
+  const dayChange = (tasks, today) => splitOverdue(advanceDay(tasks, today), today);
   let laterToast = 0;
   function carriedToast(n) {
     // Nicht über den Hinweis zum neuen Jahr legen: danach zeigen
@@ -2053,7 +2076,8 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     const today = dayKey();
     catchUp(fresh, today);
     // Vorschau: genau das, was nach dem Wiederherstellen in der App steht
-    const after = fresh.day < today ? advanceDay(JSON.parse(JSON.stringify(fresh.tasks)), today) : fresh.tasks;
+    const copy = JSON.parse(JSON.stringify(fresh.tasks));
+    const after = fresh.day < today ? dayChange(copy, today) : splitOverdue(copy, today);
     askMode = 'restore';
     askYes = () => applyRestore(fresh);
     $('askEye').textContent = 'Sicherung · ' + (after.length === 1 ? '1 Aufgabe' : after.length + ' Aufgaben');
@@ -2080,6 +2104,8 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     save();
     applyColor();
     rollover(true);
+    state.tasks = splitOverdue(state.tasks, dayKey());
+    save();
     closeSheets();
     flip(() => render());
     const n = state.tasks.length;
@@ -2454,6 +2480,12 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   /* ---------- Start ---------- */
   applyColor();
   const carried = rollover(true);
+  // Ältere Stände aufräumen: Wiederholung, die noch auf einem vergangenen Tag hängt
+  {
+    const before = JSON.stringify(state.tasks);
+    state.tasks = splitOverdue(state.tasks, dayKey());
+    if (JSON.stringify(state.tasks) !== before) save();
+  }
   shownDay = dayKey();
   renderDate();
   render(false);
