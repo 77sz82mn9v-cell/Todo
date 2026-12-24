@@ -627,6 +627,38 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   const indexOf = id => state.tasks.findIndex(t => t.id === id);
   // Für welchen Tag eine Aufgabe gilt: gesetztes Datum, sonst der Tag, an dem sie angelegt wurde
   const eff = t => t.date || t.created;
+  // Aufgabe beginnt mit einer Uhrzeit („19:15 Handy weg“, „7:30 Arzt“): gilt nur für ihren Tag.
+  // Nur mit Doppelpunkt, damit „19.12. Geburtstag“ kein 19:12 wird. Ergebnis: Minuten seit Mitternacht.
+  const timeOf = text => {
+    const m = /^\s*([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/.exec(String(text).replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, ''));
+    return m ? m[1] * 60 + +m[2] : null;
+  };
+  const timed = t => timeOf(t.text) != null;
+  // Innerhalb eines Tages: Aufgaben mit Uhrzeit untereinander nach der Uhrzeit, alle anderen bleiben
+  // in ihrer Reihenfolge. Eine Uhrzeit-Aufgabe rückt vor die erste schon einsortierte, die später ist.
+  function byTime(items, textOf = x => x.text) {
+    const out = [];
+    for (const x of items) {
+      const m = timeOf(textOf(x));
+      const i = m == null ? -1 : out.findIndex(y => { const n = timeOf(textOf(y)); return n != null && n > m; });
+      if (i < 0) out.push(x); else out.splice(i, 0, x);
+    }
+    return out;
+  }
+  // Nach dem Umbenennen: Uhrzeit-Aufgabe an die passende Stelle ihres Tages setzen
+  function seat(t) {
+    const m = timeOf(t.text), i = state.tasks.indexOf(t);
+    if (m == null || t.done || i < 0) return;
+    const today = dayKey(), sec = sectionOf(t, today);
+    const peer = x => x !== t && !x.done && sectionOf(x, today) === sec && timed(x);
+    const later = state.tasks.find(x => peer(x) && timeOf(x.text) > m);
+    let last = -1;
+    state.tasks.forEach((x, j) => { if (peer(x) && timeOf(x.text) <= m) last = j; });
+    if (later ? i < state.tasks.indexOf(later) && i > last : i > last) return;
+    state.tasks.splice(i, 1);
+    if (later) state.tasks.splice(state.tasks.indexOf(later), 0, t);
+    else { let k = -1; state.tasks.forEach((x, j) => { if (peer(x)) k = j; }); state.tasks.splice(k + 1, 0, t); }
+  }
   const sectionOf = (t, today) => (eff(t) > today ? eff(t) : today);
   // Sichtbar ist nur heute und morgen; Späteres taucht erst am Vortag auf (die gerade geplante Aufgabe bleibt stehen)
   const visible = (t, today) => sectionOf(t, today) <= addDays(today, 1) || (t.id === planId && !planFromCal);
@@ -764,8 +796,10 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     }
     if (ghosts.length && !groups.has(tomorrow)) groups.set(tomorrow, []);
     return [...groups.keys()].sort().map(k => {
-      const g = groups.get(k);
-      return { key: k, tasks: g.filter(t => !t.done).concat(g.filter(t => t.done)), ghosts: k === tomorrow ? ghosts : [] };
+      const g = groups.get(k), gh = k === tomorrow ? ghosts : [];
+      const open = byTime(gh.map(t => ({ t, ghost: true })).concat(g.filter(t => !t.done).map(t => ({ t }))), r => r.t.text);
+      const rows = open.concat(byTime(g.filter(t => t.done).map(t => ({ t })), r => r.t.text));
+      return { key: k, tasks: rows.filter(r => !r.ghost).map(r => r.t), ghosts: gh, rows };
     });
   }
 
@@ -793,18 +827,20 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
         if (h.lastChild.textContent !== rel) h.lastChild.textContent = rel;
         place(h);
       }
-      for (const t of sec.ghosts) {
-        let g = ghostEls.get(t.id);
-        if (!g) { g = makeEl(t); g.classList.add('ghost'); ghostEls.set(t.id, g); if (anim) g.classList.add('enter'); }
-        g.dataset.ghost = sec.key;
-        g.dataset.group = sec.key + '|g';
-        updateEl(g, ghostView(t, sec.key), today);
-        g.querySelector('.check').setAttribute('aria-label', 'Erst ' + relDay(sec.key) + ' abhakbar');
-        g.querySelector('.del').setAttribute('aria-label', 'Nur den Termin ' + relDay(sec.key) + ' löschen');
-        place(g);
-      }
-      let openSeen = sec.ghosts.length > 0, firstDone = true;
-      for (const t of sec.tasks) {
+      let openSeen = false, firstDone = true;
+      for (const { t, ghost } of sec.rows) {
+        if (ghost) {
+          let g = ghostEls.get(t.id);
+          if (!g) { g = makeEl(t); g.classList.add('ghost'); ghostEls.set(t.id, g); if (anim) g.classList.add('enter'); }
+          g.dataset.ghost = sec.key;
+          g.dataset.group = sec.key + '|g';
+          updateEl(g, ghostView(t, sec.key), today);
+          g.querySelector('.check').setAttribute('aria-label', 'Erst ' + relDay(sec.key) + ' abhakbar');
+          g.querySelector('.del').setAttribute('aria-label', 'Nur den Termin ' + relDay(sec.key) + ' löschen');
+          place(g);
+          openSeen = true;
+          continue;
+        }
         let el = els.get(t.id);
         if (!el) { el = makeEl(t); els.set(t.id, el); if (anim) el.classList.add('enter'); }
         updateEl(el, t, today);
@@ -955,7 +991,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       const ghost = li.dataset.ghost;
       // In der Vorschau-Zeile löscht ein leerer Text nicht die ganze Wiederholung
       if (commitEdit && !v && !ghost) return remove(id);
-      if (commitEdit && v && v !== t.text) { t.text = v; save(); render(false); return; }
+      if (commitEdit && v && v !== t.text) { flip(() => { t.text = v; seat(t); save(); render(false); }); return; }
       updateEl(li, ghost ? ghostView(t, ghost) : t);
     };
     ta.addEventListener('input', fit);
@@ -1071,7 +1107,11 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     if (li.classList.contains('leaving') || li.dataset.ghost) return;
     e.preventDefault();
     if (sortTimer) { clearTimeout(sortTimer); sortTimer = null; render(); }
-    const items = groupOf(li);
+    const g0 = li.dataset.group, gk = g0.endsWith('|0') ? g0.slice(0, -2) + '|g' : null;
+    const cand = [...list.children].filter(x => x.classList.contains('task') && !x.classList.contains('leaving') && (x.dataset.group === g0 || (gk && x.dataset.group === gk)));
+    // Vorschau-Zeilen nur, wenn sie (wegen der Uhrzeit) zwischen den Aufgaben stehen: die rücken beim Ziehen mit
+    const real = cand.map((x, i) => x.dataset.ghost ? -1 : i).filter(i => i >= 0);
+    const items = cand.slice(real[0], real[real.length - 1] + 1);
     const sy = scrollY;
     drag = {
       li, grip, items,
@@ -1144,8 +1184,9 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       d.items.forEach(x => { x.style.transition = 'none'; x.style.transform = ''; });
       if (d.to !== d.from) {
         // neue Reihenfolge auf die Plätze dieser Gruppe in der Gesamtliste verteilen
-        const ids = d.items.map(x => x.dataset.id);
-        ids.splice(d.to, 0, ids.splice(d.from, 1)[0]);
+        const order = d.items.slice();
+        order.splice(d.to, 0, order.splice(d.from, 1)[0]);
+        const ids = order.filter(x => !x.dataset.ghost).map(x => x.dataset.id);
         const pos = [];
         state.tasks.forEach((t, i) => { if (ids.includes(t.id)) pos.push(i); });
         const moved = ids.map(find).filter(Boolean);
@@ -1200,7 +1241,15 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   function splitOverdue(tasks, today) {
     const out = [];
     for (const t of tasks) {
-      if (!t.repeat || eff(t) >= today) { out.push(t); continue; }
+      if (eff(t) >= today) { out.push(t); continue; }
+      if (timed(t)) {
+        // „19:15 Handy weg“ gilt nur für seinen Tag: verschwindet, auch wenn nicht abgehakt;
+        // als Wiederholung springt sie auf ihren nächsten Termin, ohne „von gestern“-Kopie
+        const next = t.repeat && nextOcc(t.repeat, today);
+        if (next) { t.date = next; t.done = false; out.push(t); }
+        continue;
+      }
+      if (!t.repeat) { out.push(t); continue; }
       const next = nextOcc(t.repeat, today);
       if (!next) {
         // Wiederholung ist zu Ende: der letzte Termin bleibt als normale Aufgabe stehen
@@ -1701,6 +1750,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     // Leer gelassen: alten Namen behalten (Löschen geht unten über „Aufgabe löschen“)
     if (keep && v && v !== t.text) {
       t.text = v;
+      seat(t);
       save();
       render(false);
       renderCal();
@@ -2150,7 +2200,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       else if (eff(t) === k) out.push({ t, done: t.done });
       else if (t.repeat && k > eff(t) && matches(t.repeat, k)) out.push({ t, done: false, again: true });
     }
-    return out.filter(x => !x.done).concat(out.filter(x => x.done));
+    return byTime(out.filter(x => !x.done), x => x.t.text).concat(byTime(out.filter(x => x.done), x => x.t.text));
   }
   function renderCal() {
     const today = dayKey(), now = fromKey(today), first = new Date(calMonth.y, calMonth.m, 1);
