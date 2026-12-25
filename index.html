@@ -2264,7 +2264,13 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       b.setAttribute('aria-pressed', String(k === calSel));
       const sp = document.createElement('span');
       sp.textContent = d;
-      const open = tasksOn(k).filter(x => !x.done), kinds = new Set(open.map(x => shiftOf(x.t.text) || '')), names = [];
+      // Aufgabe mit Herz/Smiley/Haus zeigt nur ihr Symbol; der normale Punkt nur für Aufgaben ohne Symbol und ohne Schicht
+      const open = tasksOn(k).filter(x => !x.done), kinds = new Set(), marks = new Set(), names = [];
+      for (const x of open) {
+        const sh = shiftOf(x.t.text), mk = marksOf(x.t.text);
+        mk.forEach(m => marks.add(m));
+        if (sh) kinds.add(sh); else if (!mk.length) kinds.add('');
+      }
       if (open.length) {
         const dots = document.createElement('b');
         dots.className = 'dots';
@@ -2274,7 +2280,6 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
           if (c) { i.className = c; names.push(SHIFTS[c].name); }
           dots.append(i);
         }
-        const marks = new Set(open.flatMap(x => marksOf(x.t.text)));
         for (const m of Object.keys(MARKS)) {
           if (!marks.has(m)) continue;
           const i = document.createElement('i');
