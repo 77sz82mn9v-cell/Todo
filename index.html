@@ -100,6 +100,10 @@ h1 #dt{font-weight:500}
 .tag{display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px;margin-top:4px;font:600 13px/1.25 var(--round);color:var(--muted)}
 .tag .carry{display:inline-flex;align-items:center;gap:7px}
 .tag .carry::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+/* Notiz: kleine Zeile unter der Aufgabe (antippen öffnet sie) */
+.tag .nline{flex:1 1 100%;display:flex;align-items:center;gap:6px;min-width:0;cursor:pointer}
+.tag .nline svg,.cday li .nl svg,.sres .nl svg{flex:none}
+.tag .nline b{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .task.pressing{transform:scale(.97);transition:transform .45s var(--ease),var(--tc)}
 
 /* Leiste für spätere Tage */
@@ -261,6 +265,10 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 .cday li::before{content:"";position:absolute;left:2px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 .cday li .r{display:block;color:var(--muted);font-size:14px}
 .cday li.done{color:var(--muted);text-decoration:line-through}
+.cday li .nl,.sres .nl{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px;line-height:1.35}
+.cday li .nl{cursor:pointer}
+.cday li .nl b,.sres .nl b{min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sres .nl{margin-top:1px}
 .cday li.none{padding-left:0;color:var(--muted)}
 .cday li.none::before{display:none}
 .cday li.new{animation:enter .42s var(--ease)}
@@ -290,6 +298,24 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 .endclear{position:absolute;right:8px;top:39px;transform:translateY(-50%);z-index:2;width:38px;height:38px;border:0;border-radius:50%;
   background:var(--band);color:var(--ink);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .endclear:active{transform:translateY(-50%) scale(.9)}
+/* Notiz in der Planen-Leiste */
+.pnote{margin:12px 0 0}
+.pnote .ico{flex:none;display:grid;place-items:start center;width:26px;padding-top:1px;color:var(--accent)}
+.pnote .ico svg{display:block;width:22px;height:22px}
+.pnote .nt{flex:1;min-width:0}
+.pnote small{display:flex;justify-content:space-between;gap:10px;margin-bottom:4px;color:var(--muted);font:700 13px/1.2 var(--round);letter-spacing:.01em}
+.pncard,.pnedit{display:flex;gap:16px;padding:13px 14px 14px 12px;border-radius:16px;background:var(--band);color:var(--ink);text-align:left}
+.pncard{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pncard:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ring)}
+.pncard p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.42;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.pncard a{color:var(--accent);font-weight:600;text-decoration:underline 1.5px;text-underline-offset:3px;-webkit-touch-callout:default}
+.pnedit textarea{display:block;width:100%;box-sizing:border-box;min-height:46px;margin:0;padding:0;border:0;background:none;color:var(--ink);resize:none;overflow:hidden;font-family:inherit;font-size:16px;line-height:1.42;outline:none}
+.pnedit textarea::placeholder{color:var(--muted);opacity:.8}
+.pnadd{display:flex;align-items:center;gap:16px;width:100%;min-height:56px;padding:0 12px;border:1.5px dashed var(--soft);border-radius:16px;background:none;color:var(--muted);font:inherit;font-size:17px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pnadd:active{background:var(--band)}
+.pnadd .ico{align-self:center;place-items:center;padding:0;color:var(--muted)}
+.pnadd .nt{flex:1}
+.pnadd .plusI{color:var(--accent);font:600 24px/1 var(--round)}
 .pdel{display:flex;align-items:center;gap:16px;width:100%;min-height:54px;margin:10px 0 0;padding:0 12px;border:0;border-radius:16px;background:none;
   color:#d9363e;color:color-mix(in srgb,#e5383b 72%,var(--ink));font:600 17px/1 var(--sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pdel:active{background:var(--band)}
@@ -469,6 +495,11 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     <button type="button" class="ptitle" id="planTitle" aria-label="Aufgabe umbenennen"><span id="planTitleText"></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button>
     <textarea class="ptitle-in" id="planTitleIn" rows="1" maxlength="300" enterkeyhint="done" autocapitalize="sentences" aria-label="Aufgabe umbenennen" hidden></textarea>
   </div>
+  <div class="pnote" id="planNote">
+    <button type="button" class="pnadd" id="noteAdd"><span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="3.2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></svg></span><span class="nt">Notiz hinzufügen</span><span class="plusI" aria-hidden="true">+</span></button>
+    <div class="pncard" id="noteCard" role="button" tabindex="0" aria-label="Notiz bearbeiten" hidden><span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="3.2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></svg></span><span class="nt"><small><span>Notiz</span><span>antippen zum Ändern</span></small><p id="noteText"></p></span></div>
+    <div class="pnedit" id="noteEdit" hidden><span class="ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="3.2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></svg></span><span class="nt"><small><span>Notiz</span><span>speichert von allein</span></small><textarea id="noteIn" rows="2" maxlength="2000" autocapitalize="sentences" aria-label="Notiz" placeholder="z. B. Adresse, Telefonnummer oder Link"></textarea></span></div>
+  </div>
   <div class="rows" id="dueRows" role="tabpanel" aria-labelledby="tabDue"></div>
   <div class="rows" id="repRows" role="tabpanel" aria-labelledby="tabRep" hidden></div>
   <button type="button" class="pdel pskip" id="planSkip" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9.5 13.5l5 4M14.5 13.5l-5 4"/></svg><span class="lbl">Nur diesen Termin löschen<small id="planSkipDay"></small></span></button>
@@ -502,6 +533,19 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   /* ---------- Symbole ---------- */
   const GRIP = '<svg width="14" height="20" viewBox="0 0 14 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="1.7"/><circle cx="10" cy="4" r="1.7"/><circle cx="4" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.7"/><circle cx="4" cy="16" r="1.7"/><circle cx="10" cy="16" r="1.7"/></svg>';
   const CHECK = '<span class="box"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg></span>';
+  const NOTE_ICO = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="3.2"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></svg>';
+  // Erste Zeile der Notiz als Vorschau („ …“, wenn noch mehr kommt)
+  const notePeek = n => {
+    const lines = String(n || '').split('\n').map(x => x.trim()).filter(Boolean);
+    return lines.length ? lines[0] + (lines.length > 1 ? ' …' : '') : '';
+  };
+  function noteLine(cls, text) {
+    const sp = document.createElement('span');
+    sp.className = cls;
+    sp.innerHTML = NOTE_ICO + '<b></b>';
+    sp.querySelector('b').textContent = text;
+    return sp;
+  }
   const CROSS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
   const ico = (d, w = 22, sw = 1.8) => '<svg width="' + w + '" height="' + w + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   const txt = (t, y, size = 7.5) => '<text x="12" y="' + y + '" text-anchor="middle" font-size="' + size + '" font-weight="700" font-family="system-ui,-apple-system,sans-serif" fill="currentColor" stroke="none">' + t + '</text>';
@@ -625,6 +669,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       .map(t => {
         const o = { id: t.id, text: t.text, done: !!t.done, created: isKey(t.created) ? t.created : dayKey() };
         if (isKey(t.date)) o.date = t.date;
+        if (typeof t.note === 'string' && t.note.trim()) o.note = t.note.slice(0, 2000);
         const r = validRepeat(t.repeat);
         if (r) o.repeat = r;
         return o;
@@ -777,7 +822,8 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     const rep = t.repeat ? '↻ ' + repeatLabel(t.repeat) : '';
     const d = daysBetween(eff(t), today);
     const carry = !t.done && d >= 1 ? (d === 1 ? 'von gestern' : 'seit ' + d + ' Tagen') : '';
-    const tag = li.querySelector('.tag'), sig = rep + '|' + carry;
+    const note = notePeek(t.note);
+    const tag = li.querySelector('.tag'), sig = rep + '|' + carry + '|' + note;
     if (tag.dataset.sig !== sig) {
       tag.dataset.sig = sig;
       tag.replaceChildren();
@@ -788,8 +834,13 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
         sp.textContent = val;
         tag.append(sp);
       }
+      if (note) {
+        const nl = noteLine('nline', note);
+        nl.setAttribute('aria-label', 'Notiz: ' + note);
+        tag.append(nl);
+      }
     }
-    tag.hidden = !rep && !carry;
+    tag.hidden = !rep && !carry && !note;
   }
 
   function makeHead() {
@@ -1041,6 +1092,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     const li = e.target.closest('.task');
     if (!li || li.classList.contains('leaving')) return;
     const id = li.dataset.id;
+    if (e.target.closest('.nline')) { openPlan(id, false, li.dataset.ghost); return; }
     if (li.dataset.ghost) {
       const t = find(id);
       if (!t) return;
@@ -1067,7 +1119,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   // aufgehenden Leiste aus: diesen einen Klick verschlucken
   let eatClick = false, eatTimer;
   // iOS legt beim Gedrückthalten sonst eine blaue Textauswahl über die Seite
-  const inField = n => { const el = n && (n.nodeType === 1 ? n : n.parentElement); return !!(el && el.closest('input, textarea')); };
+  const inField = n => { const el = n && (n.nodeType === 1 ? n : n.parentElement); return !!(el && el.closest('input, textarea, #noteText')); };
   const clearSel = () => {
     const sel = window.getSelection && getSelection();
     if (sel && sel.rangeCount && !inField(sel.anchorNode) && !inField(document.activeElement)) sel.removeAllRanges();
@@ -1280,7 +1332,9 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
         out.push(t);
         continue;
       }
-      out.push({ id: uid(), text: t.text, done: t.done, created: t.created, date: eff(t) });
+      const copy = { id: uid(), text: t.text, done: t.done, created: t.created, date: eff(t) };
+      if (t.note) copy.note = t.note;
+      out.push(copy);
       t.date = next;
       t.done = false;
       out.push(t);
@@ -1341,6 +1395,8 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   function closeSheets() {
     if (pendingAsk(closeSheets)) return;
     if (planFromCal && plan.classList.contains('open')) return closePlanToCal();
+    endNote();
+    plan.style.transform = plan.style.maxHeight = '';
     const id = planId;
     if (!askEl.hidden) hideAsk();
     for (const x of [colorSheet, plan, calSheet]) { x.classList.remove('open'); x.inert = true; }
@@ -1437,6 +1493,8 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 
   // Aus dem Kalender geöffnet: die Leiste legt sich über den Kalender, „Fertig“ führt dorthin zurück
   function closePlanToCal() {
+    endNote();
+    plan.style.transform = plan.style.maxHeight = '';
     if (!askEl.hidden) hideAsk();
     plan.classList.remove('open');
     plan.inert = true;
@@ -1452,6 +1510,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     const t = find(id);
     if (!t || (planId === id && plan.classList.contains('open'))) return;
     if (editingId) return;
+    endNote();
     planId = id;
     planFromCal = fromCal;
     planDay = fromCal ? calSel : day || null;
@@ -1465,6 +1524,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     showTab(fromCal && !!t.repeat);
     showCustom(false);
     syncPlan();
+    showNote();
     if (fromCal) {
       calSheet.inert = true;
       calSheet.classList.add('under');
@@ -1786,6 +1846,87 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endRename(false); titleBtn.focus({ preventScroll: true }); }
   });
   titleIn.addEventListener('blur', () => endRename(true));
+
+  /* ---------- Notiz zu einer Aufgabe ---------- */
+  const noteAdd = $('noteAdd'), noteCard = $('noteCard'), noteEdit = $('noteEdit'), noteIn = $('noteIn');
+  // Links, E-Mail-Adressen und Telefonnummern in der Notiz antippbar machen
+  const LINK_RE = /((?:https?:\/\/|www\.)[^\s<>]*[^\s<>.,;:!?)\]"'»“”]|[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}|(?:[a-z0-9-]+\.)+(?:de|com|net|org|at|ch|eu|info|io|me|shop|app|tv|co)(?![\w-])(?:\/[^\s<>]*[^\s<>.,;:!?)\]"'»“”])?|\+?\d[\d \/-]{4,}\d)/gi;
+  function linkify(el, text) {
+    el.replaceChildren();
+    let at = 0;
+    for (const m of text.matchAll(LINK_RE)) {
+      const v = m[0];
+      let href = null;
+      if (/^\+?\d/.test(v)) { const d = v.replace(/[^\d+]/g, ''); if (d.replace('+', '').length >= 6) href = 'tel:' + d; }
+      else if (v.includes('@') && !/^(https?:|www\.)/i.test(v)) href = 'mailto:' + v;
+      else href = /^https?:/i.test(v) ? v : 'https://' + v;
+      if (!href) continue;
+      if (m.index > at) el.append(text.slice(at, m.index));
+      const a = document.createElement('a');
+      a.href = href;
+      a.textContent = v;
+      if (href.startsWith('http')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+      el.append(a);
+      at = m.index + v.length;
+    }
+    if (at < text.length) el.append(text.slice(at));
+  }
+  function showNote() {
+    if (!noteEdit.hidden) return;
+    const t = find(planId), n = (t && t.note) || '';
+    noteAdd.hidden = !!n;
+    noteCard.hidden = !n;
+    if (n) linkify($('noteText'), n);
+  }
+  const fitNote = () => { noteIn.style.height = 'auto'; noteIn.style.height = noteIn.scrollHeight + 'px'; };
+  function startNote() {
+    const t = find(planId);
+    if (!t) return;
+    noteIn.value = t.note || '';
+    noteAdd.hidden = noteCard.hidden = true;
+    noteEdit.hidden = false;
+    fitNote();
+    noteIn.focus({ preventScroll: true });
+    noteIn.setSelectionRange(noteIn.value.length, noteIn.value.length);
+  }
+  // Speichert bei jeder Eingabe; leere Notiz wird entfernt
+  function saveNote() {
+    const t = find(planId);
+    if (!t) return;
+    const v = noteIn.value.replace(/\r/g, '').replace(/[ \t]+$/gm, '').replace(/^\s*\n|\n\s*$/g, '').slice(0, 2000);
+    if (v.trim()) { if (t.note === v) return; t.note = v; }
+    else { if (!t.note) return; delete t.note; }
+    save();
+    const li = els.get(t.id), g = ghostEls.get(t.id);
+    if (li) updateEl(li, t);
+    if (g) updateEl(g, ghostView(t, g.dataset.ghost));
+  }
+  function endNote() {
+    if (noteEdit.hidden) return;
+    saveNote();
+    noteEdit.hidden = true;
+    if (document.activeElement === noteIn) noteIn.blur();
+    showNote();
+    if (planFromCal) renderCal();
+    if (calSheet.classList.contains('searching')) runSearch();
+    setTimeout(placeDock, 60);
+  }
+  noteAdd.addEventListener('click', startNote);
+  noteCard.addEventListener('click', e => { if (!e.target.closest('a')) startNote(); });
+  noteCard.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('a')) { e.preventDefault(); startNote(); } });
+  // Schreibfeld in der Leiste sichtbar halten (auch wenn die Notiz länger wird)
+  function keepNote() {
+    if (!plan.style.transform) return;
+    const top = noteEdit.offsetTop, bottom = top + noteEdit.offsetHeight;
+    if (bottom > plan.scrollTop + plan.clientHeight - 8) plan.scrollTop = bottom - plan.clientHeight + 8;
+    if (top < plan.scrollTop + 8) plan.scrollTop = Math.max(0, top - 8);
+  }
+  noteIn.addEventListener('input', () => { fitNote(); saveNote(); keepNote(); });
+  noteIn.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endNote(); } });
+  noteIn.addEventListener('focus', () => setTimeout(placeDock, 60));
+  noteIn.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== noteIn) endNote(); }, 0));
+  // Tippt man woanders in der Leiste (z. B. „Morgen“), ist die Notiz fertig
+  plan.addEventListener('click', e => { if (!noteEdit.hidden && !noteEdit.contains(e.target)) endNote(); }, true);
 
   /* ---------- Wiederholen bis … ---------- */
   const endIn = $('endDate');
@@ -2345,6 +2486,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
         r.textContent = '↻ ' + repeatLabel(x.t.repeat);
         li.append(r);
       }
+      if (x.t.note) li.append(noteLine('nl', notePeek(x.t.note)));
       ul.append(li);
     }
     calFresh = null;
@@ -2362,6 +2504,8 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
   $('calList').addEventListener('click', e => {
     const b = e.target.closest('.restore');
     if (b) restoreOcc(b.dataset.restore, calSel);
+    const nl = e.target.closest('.nl'), li = nl && nl.closest('li[data-id]');
+    if (li) openPlan(li.dataset.id, true);
   });
   $('calDone').addEventListener('click', () => { closeSheets(); $('calBtn').focus({ preventScroll: true }); });
   $('calGrid').addEventListener('click', e => {
@@ -2472,12 +2616,12 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     if (!raw) { cnt.textContent = 'Findet alle Aufgaben, die noch offen oder geplant sind – auch Wochen und Monate im Voraus.'; return; }
     const words = fold(raw).s.split(' ').filter(Boolean), today = dayKey(), tomorrow = addDays(today, 1), hits = [];
     for (const t of state.tasks) {
-      const f = fold(t.text);
-      if (words.every(w => f.s.includes(w))) hits.push({ t, f, k: maxKey(eff(t), today) });
+      const f = fold(t.text), nf = t.note ? fold(t.note) : null;
+      if (words.every(w => f.s.includes(w) || (nf && nf.s.includes(w)))) hits.push({ t, f, nf, k: maxKey(eff(t), today) });
     }
     hits.sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : a.t.done - b.t.done));
     cnt.textContent = hits.length ? hits.length + ' Treffer' : 'Keine Treffer für „' + raw + '“';
-    for (const { t, f, k } of hits) {
+    for (const { t, f, nf, k } of hits) {
       const li = document.createElement('li'), b = document.createElement('button');
       b.type = 'button';
       b.dataset.id = t.id;
@@ -2501,7 +2645,15 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
         r.textContent = '↻ ' + repeatLabel(t.repeat);
         b.append(r);
       }
-      b.setAttribute('aria-label', t.text + ', ' + d.textContent + (t.repeat ? ', ' + repeatLabel(t.repeat) : ''));
+      // Treffer in der Notiz: die passende Zeile der Notiz zeigen und markieren
+      if (nf && words.some(w => nf.s.includes(w))) {
+        const lines = t.note.split('\n').map(x => x.trim()).filter(Boolean);
+        const line = lines.find(x => words.some(w => fold(x).s.includes(w))) || lines[0];
+        const nl = noteLine('nl', '');
+        markHits(nl.querySelector('b'), line, fold(line), words);
+        b.append(nl);
+      }
+      b.setAttribute('aria-label', t.text + ', ' + d.textContent + (t.repeat ? ', ' + repeatLabel(t.repeat) : '') + (t.note ? ', Notiz: ' + notePeek(t.note) : ''));
       li.append(b);
       ul.append(li);
     }
@@ -2566,6 +2718,13 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       if (document.activeElement === calNew) calSheet.scrollTop = calSheet.scrollHeight;
     } else if (calSheet.style.transform) {
       calSheet.style.transform = calSheet.style.maxHeight = calSheet.style.minHeight = '';
+    }
+    if (plan.classList.contains('open') && document.activeElement === noteIn && off > 1) {
+      plan.style.transform = 'translateY(' + (-off) + 'px)';
+      plan.style.maxHeight = Math.max(240, vv.height - 12) + 'px';
+      keepNote();
+    } else if (plan.style.transform) {
+      plan.style.transform = plan.style.maxHeight = '';
     }
   }
   if (vv) { vv.addEventListener('resize', placeDock); vv.addEventListener('scroll', placeDock); }
