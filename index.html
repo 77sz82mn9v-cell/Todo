@@ -260,10 +260,6 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 .cday li::before{content:"";position:absolute;left:2px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 .cday li .r{display:block;color:var(--muted);font-size:14px}
 .cday li.done{color:var(--muted);text-decoration:line-through}
-/* Herz/Smiley auch in der Tagesliste, gleich neben dem Punkt */
-.cday .syms{display:inline-flex;gap:3px;margin-right:6px;vertical-align:-1px}
-.cday .syms i{width:13px;height:13px}
-.cday li.done .syms{opacity:.5}
 .cday li.none{padding-left:0;color:var(--muted)}
 .cday li.none::before{display:none}
 .cday li.new{animation:enter .42s var(--ease)}
@@ -348,6 +344,17 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
 .sres mark{background:var(--ring);color:inherit;border-radius:4px;padding:0 1px}
 .sres li.done .t{color:var(--muted);text-decoration:line-through}
 .sres li.done button::before{background:none;box-shadow:inset 0 0 0 1.5px var(--muted)}
+/* Tagesliste und Suche: Herz (Frau) bzw. Smiley (Freunde) statt des Punkts, wie die Farbe bei Schichten */
+.cday li.mk::before,.sres li.mk button::before{display:none}
+.syms{position:absolute;display:flex;gap:2px;pointer-events:none}
+.syms i{width:13px;height:13px}
+.cday li .syms{left:6px;top:11px}
+.sres li .syms{left:8px;top:31px}
+.cday li[data-id].mk2{padding-left:38px}
+.cday li.mk2 .syms{left:4px}
+.sres li.mk2 button{padding-left:40px}
+.sres li.mk2 .syms{left:5px}
+.cday li.done .syms,.sres li.done .syms{opacity:.5}
 #calSheet.searching{min-height:calc(100dvh - 24px)}
 #calSheet.searching .csearch{display:flex}
 #calSheet.searching .sres{display:block}
@@ -2209,6 +2216,18 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     const s = String(text).normalize('NFC').replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, '');
     return Object.keys(MARKS).filter(m => MARKS[m].re.test(s));
   };
+  // In Tagesliste und Suche: Herz/Smiley an die Stelle des Punkts
+  function addMarks(li, box, text) {
+    const mk = marksOf(text);
+    if (!mk.length) return;
+    li.classList.add('mk');
+    if (mk.length > 1) li.classList.add('mk2');
+    const ss = document.createElement('span');
+    ss.className = 'syms';
+    ss.setAttribute('aria-hidden', 'true');
+    for (const m of mk) { const i = document.createElement('i'); i.className = 'sym ' + m; ss.append(i); }
+    box.append(ss);
+  }
   let calMonth = null, calSel = null, calFresh = null;
   // Was an Tag k ansteht: fest geplante Aufgaben und Wiederholungen, die auf den Tag fallen
   function tasksOn(k) {
@@ -2307,14 +2326,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       if (x.t.id === calFresh) li.classList.add('new');
       const sh = shiftOf(x.t.text);
       if (sh) li.classList.add(sh);
-      const mk = marksOf(x.t.text);
-      if (mk.length) {
-        const ss = document.createElement('span');
-        ss.className = 'syms';
-        ss.setAttribute('aria-hidden', 'true');
-        for (const m of mk) { const i = document.createElement('i'); i.className = 'sym ' + m; ss.append(i); }
-        li.append(ss);
-      }
+      addMarks(li, li, x.t.text);
       li.append(x.t.text);
       if (x.t.repeat && !x.done) {
         const r = document.createElement('span');
@@ -2471,6 +2483,7 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       tx.className = 't';
       markHits(tx, t.text, f, words);
       b.append(d, tx);
+      addMarks(li, b, t.text);
       if (t.repeat) {
         const r = document.createElement('span');
         r.className = 'r';
