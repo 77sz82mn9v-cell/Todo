@@ -136,7 +136,11 @@ h1 #dt{font-weight:500}
   transition:transform .4s var(--ease),visibility 0s .4s,var(--tc)}
 .sheet.open{transform:none;visibility:visible;transition:transform .45s var(--ease),visibility 0s,var(--tc)}
 @media (min-width:600px){.sheet{bottom:24px;border-radius:30px}}
-.handle{width:40px;height:5px;border-radius:3px;background:var(--soft);margin:0 auto 18px}
+.handle{position:sticky;top:0;z-index:3;width:40px;height:5px;border-radius:3px;background:var(--soft);margin:0 auto 18px;touch-action:none;cursor:ns-resize}
+/* Griff: großer unsichtbarer Bereich zum Ziehen */
+.handle::before{content:"";position:absolute;left:-130px;right:-130px;top:-10px;bottom:-14px;touch-action:none}
+.sheet.resizing{transition:none!important}
+.sheet.resizing .handle,.handle:active{background:var(--muted)}
 .sheet h2{margin:0 0 4px;font:700 22px/1.2 var(--round)}
 .sheet > .hint{margin:0 0 20px;color:var(--muted);font-size:15px}
 .swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
@@ -152,7 +156,7 @@ h1 #dt{font-weight:500}
 .ok:active{transform:scale(.98)}
 
 /* Planen: Fällig und Wiederholen – Leiste von unten */
-.sheet{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;z-index:22}
+.sheet{max-height:min(calc(100dvh - 24px),var(--uh,100dvh));overflow-y:auto;overscroll-behavior:contain;z-index:22}
 .plan{padding-top:10px}
 .phead{display:grid;grid-template-columns:76px minmax(0,1fr) 76px;align-items:center;gap:8px;margin:0 calc(-22px - env(safe-area-inset-right)) 0 calc(-22px - env(safe-area-inset-left));
   padding:0 22px 14px;border-bottom:1px solid var(--line);transition:border-color .5s}
@@ -681,7 +685,10 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
       year: s && Number.isInteger(s.year) ? s.year : null,
       tip: !!(s && s.tip),
       backup: s && isKey(s.backup) ? s.backup : null,
-      nudge: s && isKey(s.nudge) ? s.nudge : null
+      nudge: s && isKey(s.nudge) ? s.nudge : null,
+      // selbst eingestellte Höhe der Leisten (Kalender, Planen, Farbe)
+      sheetH: Object.fromEntries(Object.entries((s && s.sheetH && typeof s.sheetH === 'object') ? s.sheetH : {})
+        .filter(([k, v]) => ['calSheet', 'plan', 'sheet'].includes(k) && Number.isFinite(v) && v >= 120 && v <= 4000))
     };
   }
   let warned = false;
@@ -2701,6 +2708,64 @@ label.row:focus-within{outline:2.5px solid var(--accent);outline-offset:-2px}
     }
   });
   $('sheetDone').addEventListener('click', () => { closeSheets(); $('paint').focus({ preventScroll: true }); });
+
+  /* ---------- Leisten in der Höhe verstellen: oben am Griff ziehen ---------- */
+  // Höhe bleibt, wo man loslässt, und gilt auch beim nächsten Öffnen. Ganz hoch = volle Höhe,
+  // weit nach unten gezogen = Leiste schließen.
+  const SHEET_MIN = 200;
+  let resize = null;
+  function applySheetH(sh) {
+    const h = state.sheetH[sh.id];
+    if (h) sh.style.setProperty('--uh', h + 'px'); else sh.style.removeProperty('--uh');
+  }
+  [colorSheet, plan, calSheet].forEach(applySheetH);
+  for (const hd of document.querySelectorAll('.sheet > .handle')) {
+    hd.addEventListener('pointerdown', e => {
+      const sh = hd.parentElement;
+      if (resize || !sh.classList.contains('open') || sh.inert || sh.classList.contains('searching') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      e.preventDefault();
+      const ae = document.activeElement;
+      if (ae && sh.contains(ae) && ae.matches('input, textarea')) ae.blur();
+      const h = sh.getBoundingClientRect().height, cur = sh.style.getPropertyValue('--uh');
+      // volle Höhe des Inhalts (ohne eigene Begrenzung) messen
+      sh.style.removeProperty('--uh');
+      const full = sh.getBoundingClientRect().height;
+      if (cur) sh.style.setProperty('--uh', cur);
+      resize = { sh, hd, y: e.clientY, h, full, now: h, pid: e.pointerId };
+      try { hd.setPointerCapture(e.pointerId); } catch (_) {}
+      sh.classList.add('resizing');
+    });
+    hd.addEventListener('pointermove', e => {
+      if (!resize || resize.hd !== hd || e.pointerId !== resize.pid) return;
+      e.preventDefault();
+      const r = resize, min = Math.min(SHEET_MIN, r.full), h = r.h - (e.clientY - r.y);
+      r.now = h;
+      r.sh.style.setProperty('--uh', Math.max(min, Math.min(r.full, h)) + 'px');
+      // unter die kleinste Höhe gezogen: Leiste rutscht mit nach unten (loslassen schließt sie)
+      r.sh.style.transform = h < min ? 'translateY(' + (min - h) + 'px)' : '';
+    });
+    const end = e => {
+      if (!resize || resize.hd !== hd || (e && e.pointerId !== resize.pid)) return;
+      const { sh, now, full } = resize, min = Math.min(SHEET_MIN, full);
+      resize = null;
+      try { hd.releasePointerCapture(e.pointerId); } catch (_) {}
+      sh.classList.remove('resizing');
+      void sh.offsetWidth;
+      sh.style.transform = '';
+      if (now < min - 90) {
+        closeSheets();
+        setTimeout(() => applySheetH(sh), 480);
+        return;
+      }
+      const h = Math.max(min, Math.min(full, now));
+      if (h >= full - 6) delete state.sheetH[sh.id]; else state.sheetH[sh.id] = Math.round(h);
+      save();
+      applySheetH(sh);
+    };
+    hd.addEventListener('pointerup', end);
+    hd.addEventListener('pointercancel', end);
+    hd.addEventListener('lostpointercapture', end);
+  }
 
   /* ---------- Eingabeleiste über der iPhone-Tastatur halten ---------- */
   const dock = $('dock'), vv = window.visualViewport;
